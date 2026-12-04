@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" role="img" aria-labelledby="title desc">
+  <title id="title">Что меняется в 8 лет: четыре направления</title>
+  <desc id="desc">Две строки карточек: мышление, тело и движения, общение, эмоции и воля; в каждой карточке три коротких пункта.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1440" y2="810" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F2F6FF"/>
+      <stop offset="1" stop-color="#E4E9FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="810" rx="32" fill="url(#bg)"/>
+  <circle cx="1330" cy="90" r="120" fill="#7257E8" opacity="0.07"/>
+  <circle cx="90" cy="740" r="110" fill="#246BFD" opacity="0.06"/>
+  <g font-family="Arial,sans-serif">
+    <text x="96" y="104" font-size="52" font-weight="800" fill="#07152F">Что меняется в 8 лет</text>
+    <text x="96" y="148" font-size="26" fill="#4A5878">Четыре направления, в которых ребёнок перестраивается</text>
+    <g>
+      <rect x="96" y="190" width="604" height="260" rx="28" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="166" cy="258" r="36" fill="#DCE9FF"/>
+      <polygon points="166,236 174,250 188,258 174,266 166,280 158,266 144,258 158,250" fill="#246BFD"/>
+      <text x="226" y="270" font-size="34" font-weight="800" fill="#07152F">Мышление</text>
+      <circle cx="146" cy="336" r="6" fill="#246BFD"/>
+      <text x="170" y="344" font-size="24" fill="#33415C">Считает до 100 и решает простые задачи</text>
+      <circle cx="146" cy="380" r="6" fill="#246BFD"/>
+      <text x="170" y="388" font-size="24" fill="#33415C">Дольше держит внимание на одном деле</text>
+      <circle cx="146" cy="424" r="6" fill="#246BFD"/>
+      <text x="170" y="432" font-size="24" fill="#33415C">Читает короткие тексты и пересказывает</text>
+      <rect x="740" y="190" width="604" height="260" rx="28" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="810" cy="258" r="36" fill="#EDE8FF"/>
+      <g stroke="#7257E8" stroke-width="5" stroke-linecap="round" fill="none">
+        <circle cx="810" cy="246" r="7" fill="#7257E8" stroke="none"/>
+        <path d="M810 256 L810 272 M810 260 L798 268 M810 260 L822 268 M810 272 L800 284 M810 272 L820 284"/>
+      </g>
+      <text x="870" y="270" font-size="34" font-weight="800" fill="#07152F">Тело и движения</text>
+      <circle cx="790" cy="336" r="6" fill="#7257E8"/>
+      <text x="814" y="344" font-size="24" fill="#33415C">Письмо ровнее, рука устает меньше</text>
+      <circle cx="790" cy="380" r="6" fill="#7257E8"/>
+      <text x="814" y="388" font-size="24" fill="#33415C">Координация и ловкость растут</text>
+      <circle cx="790" cy="424" r="6" fill="#7257E8"/>
+      <text x="814" y="432" font-size="24" fill="#33415C">Ему нужно движение каждый день</text>
+      <rect x="96" y="490" width="604" height="260" rx="28" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="166" cy="558" r="36" fill="#FDE3EC"/>
+      <path d="M150 546 h32 a6 6 0 0 1 6 6 v14 a6 6 0 0 1 -6 6 h-18 l-10 10 v-10 h-4 a6 6 0 0 1 -6 -6 v-14 a6 6 0 0 1 6 -6 z" fill="#F05A87"/>
+      <text x="226" y="570" font-size="34" font-weight="800" fill="#07152F">Общение</text>
+      <circle cx="146" cy="636" r="6" fill="#F05A87"/>
+      <text x="170" y="644" font-size="24" fill="#33415C">Друг становится важнее взрослых</text>
+      <circle cx="146" cy="680" r="6" fill="#F05A87"/>
+      <text x="170" y="688" font-size="24" fill="#33415C">Понимает правила и договорённости</text>
+      <circle cx="146" cy="724" r="6" fill="#F05A87"/>
+      <text x="170" y="732" font-size="24" fill="#33415C">Учится спорить и отстаивать мнение</text>
+      <rect x="740" y="490" width="604" height="260" rx="28" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="810" cy="558" r="36" fill="#DCE9FF"/>
+      <path d="M810 576 c-14 -10 -22 -18 -22 -28 c0 -8 6 -14 13 -14 c5 0 8 3 9 6 c1 -3 4 -6 9 -6 c7 0 13 6 13 14 c0 10 -8 18 -22 28 z" fill="#246BFD"/>
+      <text x="870" y="570" font-size="34" font-weight="800" fill="#07152F">Эмоции и воля</text>
+      <circle cx="790" cy="636" r="6" fill="#246BFD"/>
+      <text x="814" y="644" font-size="24" fill="#33415C">Лучше понимает свои чувства</text>
+      <circle cx="790" cy="680" r="6" fill="#246BFD"/>
+      <text x="814" y="688" font-size="24" fill="#33415C">Учится ждать и договариваться</text>
+      <circle cx="790" cy="724" r="6" fill="#246BFD"/>
+      <text x="814" y="732" font-size="24" fill="#33415C">Воля крепнет: доводит дело до конца</text>
+    </g>
+  </g>
+</svg>

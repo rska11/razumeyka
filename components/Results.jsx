@@ -1,112 +1,66 @@
-'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { Icon } from './Icon.jsx';
 
-const resultCards = [
+const skills = [
   {
-    program: 'Ментальная арифметика',
-    headline: 'Увереннее считает в уме',
-    text: 'Ребёнок разбирается, как устроен счёт, и тренируется решать примеры с абакусом и без него.',
-    icon: 'abacus',
-    gradient: 'from-brand-blue to-brand-cyan',
-    bg: 'from-brand-blue/14 via-white to-brand-cyan/10',
-  },
-  {
-    program: 'Подготовка к школе',
-    headline: 'Понимает инструкции и доводит задания до конца',
-    text: 'Ребёнок практикует чтение, счёт и письмо в коротких игровых заданиях.',
-    icon: 'book',
-    gradient: 'from-brand-orange to-brand-yellow',
-    bg: 'from-brand-orange/14 via-white to-brand-yellow/12',
-  },
-  {
-    program: 'Правополушарное рисование',
-    headline: 'Смелее рисует и придумывает свои сюжеты',
-    text: 'Ребёнок шаг за шагом создаёт рисунок и пробует собственные идеи.',
     icon: 'palette',
-    gradient: 'from-brand-pink to-brand-purple',
-    bg: 'from-brand-pink/14 via-white to-brand-purple/10',
+    title: 'Творить смелее',
+    text: 'Рисовать по шагам, пробовать новые цвета и придумывать свои сюжеты.',
+  },
+  {
+    icon: 'abacus',
+    title: 'Увереннее считать',
+    text: 'Разобраться в логике счёта и тренироваться с абакусом и без него.',
+  },
+  {
+    icon: 'book',
+    title: 'Готовиться к школе',
+    text: 'Читать, писать, следовать инструкции и доводить задания до конца.',
   },
 ];
 
+const steps = [
+  ['screen', 'Откройте первый урок', 'Выберите курс и устройтесь поудобнее с телефоном, планшетом или компьютером.'],
+  ['gamepad', 'Попробуйте задание', 'Ребёнок смотрит подсказки, выполняет задания и может вернуться к любому шагу.'],
+  ['check', 'Замечайте прогресс', 'Работы, выполненные задания и достижения помогают видеть, что уже получается.'],
+];
+
 export function Results() {
-  const sectionRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <section ref={sectionRef} id="results" className="presentation-slide bg-porcelain">
-      <div className="pointer-events-none absolute left-0 top-10 h-72 w-72 rounded-full bg-brand-cyan/24 blur-3xl" />
-      <div className="pointer-events-none absolute right-0 bottom-10 h-72 w-72 rounded-full bg-brand-pink/18 blur-3xl" />
-
-      <div className="container-pad relative">
-        <div className="grid gap-10 lg:grid-cols-[0.74fr_1.26fr] lg:items-start">
-          <div
-            className={`transition duration-700 ${
-              isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
-            }`}
-          >
-            <span className="comic-label">Результаты ребенка</span>
-            <h2 className="section-title mt-5">Вот что реально меняется у ребенка</h2>
-            <p className="mt-6 text-lg font-medium leading-8 text-ink/62">
-              Мы показываем прогресс не абстрактными словами, а через изменения, которые родитель замечает дома: в чтении, счете, речи, творчестве и уверенности.
-            </p>
-
-            <div className="mt-8 rounded-[8px] bg-gradient-to-br from-brand-blue via-brand-purple to-brand-pink p-6 text-white shadow-color">
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/72">сильнее, чем просто занятия</p>
-              <p className="mt-3 text-lg font-bold leading-7">
-                Вы не просто отдаете ребенка на занятия — вы видите результат.
-              </p>
-            </div>
+    <section id="results" className="home-section home-results" aria-labelledby="home-results-title">
+      <div className="home-shell">
+        <div className="home-results-decoration" aria-hidden="true">
+          <span className="home-sticker home-margin-sticker" />
+          <span className="home-margin-orbit" />
+        </div>
+        <div className="home-results-grid">
+          <div className="home-results-image">
+            <Image src="/images/before-after-progress.webp" alt="" fill sizes="(min-width: 1100px) 600px, (min-width: 760px) 47vw, 94vw" />
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {resultCards.map((card, index) => (
-              <article
-                key={card.program}
-                className={`group relative min-h-[270px] overflow-hidden rounded-[8px] border-2 border-white bg-gradient-to-br ${card.bg} p-6 shadow-card transition duration-500 hover:-translate-y-2 hover:scale-[1.012] hover:shadow-color ${
-                  index === resultCards.length - 1 ? 'sm:col-span-2 sm:min-h-[230px]' : ''
-                } ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}
-                style={{ transitionDelay: `${index * 120}ms` }}
-              >
-                <div className={`absolute -right-12 -top-12 h-32 w-32 rounded-full bg-gradient-to-br ${card.gradient} opacity-18 blur-2xl transition group-hover:scale-125 group-hover:opacity-30`} />
-                <div className="relative flex items-start justify-between gap-4">
-                  <div className={`flex h-14 w-14 items-center justify-center rounded-[8px] bg-gradient-to-br ${card.gradient} text-white shadow-color`}>
-                    <Icon name={card.icon} className="h-7 w-7" />
-                  </div>
-                  <span className="rounded-full bg-white/72 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-ink/46">
-                    {card.program}
-                  </span>
-                </div>
-
-                <h3 className="relative mt-8 max-w-xl font-display text-2xl font-black leading-tight text-ink">
-                  {card.headline}
-                </h3>
-                <p className="relative mt-4 max-w-xl text-sm font-semibold leading-7 text-ink/60">{card.text}</p>
-
-                <div className="relative mt-7 h-2 overflow-hidden rounded-full bg-ink/8">
-                  <div className={`h-full w-1/3 rounded-full bg-gradient-to-r ${card.gradient} transition-all duration-500 group-hover:w-full`} />
-                </div>
-              </article>
+          <div className="home-results-copy">
+            <p className="home-eyebrow"><Icon name="spark" /> Навыки на практике</p>
+            <h2 id="home-results-title" className="home-title">Больше «у меня получилось»</h2>
+            <ul className="home-skill-list">
+              {skills.map((skill) => (
+                <li key={skill.title}>
+                  <span className="home-skill-icon"><Icon name={skill.icon} /></span>
+                  <div><h3>{skill.title}</h3><p>{skill.text}</p></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="home-lesson-flow">
+          <h3>Как проходят занятия</h3>
+          <ol>
+            {steps.map(([icon, title, text]) => (
+              <li key={title}>
+                <span className="home-skill-icon"><Icon name={icon} /></span>
+                <div><h4>{title}</h4><p>{text}</p></div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </div>
     </section>

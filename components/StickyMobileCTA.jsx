@@ -19,7 +19,7 @@ export function StickyMobileCTA() {
   return (
     <div
       inert={!isVisible}
-      className={`fixed bottom-0 left-0 right-0 z-40 border-t border-white/60 bg-porcelain/96 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_rgba(16,42,86,0.12)] backdrop-blur-2xl transition-transform duration-300 sm:hidden ${
+      className={`home-sticky fixed bottom-0 left-0 right-0 z-40 border-t border-white/60 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-2xl transition-transform duration-300 sm:hidden ${
         isVisible ? 'translate-y-0' : 'translate-y-full'
       }`}
     >

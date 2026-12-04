@@ -26,7 +26,7 @@ export function Header({ primaryHref = '/#programs', primaryLabel = 'Начат�
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-4 sm:px-6 sm:pt-5">
+    <header className={`fixed inset-x-0 top-0 z-50 px-3 pt-4 sm:px-6 sm:pt-5 ${home ? 'home-header' : ''}`}>
       <div className={`mx-auto flex min-h-[96px] max-w-[1380px] items-center justify-between gap-3 rounded-[8px] border border-white/70 bg-porcelain/86 px-5 py-4 shadow-color backdrop-blur-2xl sm:px-7 lg:px-8 ${home ? '' : 'sm:gap-6'}`}>
         <a href="/" className="flex items-center pr-2" aria-label="Знайтон — на главную">
           <Logo />
@@ -34,7 +34,7 @@ export function Header({ primaryHref = '/#programs', primaryLabel = 'Начат�
 
         <nav className={`hidden ${focused ? '' : home ? 'xl:flex' : 'lg:flex'} items-center rounded-full border border-ink/8 bg-white/58 p-1.5 font-extrabold text-ink/62 shadow-sm ${home ? 'gap-1 text-sm' : 'gap-2 text-base xl:gap-3'}`}>
           {nav.map(([item, href]) => (
-            <a key={item} href={href} className={`rounded-full py-3 transition hover:scale-[1.03] hover:bg-forest-900 hover:text-porcelain ${home ? 'px-3' : 'px-5'}`}>
+            <a key={item} href={home && href === '/igry' ? '#games' : href} className={`rounded-full py-3 transition hover:scale-[1.03] hover:bg-forest-900 hover:text-porcelain ${home ? 'px-3' : 'px-5'}`}>
               {item}
             </a>
           ))}
@@ -42,9 +42,9 @@ export function Header({ primaryHref = '/#programs', primaryLabel = 'Начат�
 
         <div className="flex items-center gap-3">
           <AccountButton className={home ? 'hidden xl:inline-flex xl:!px-4' : 'hidden lg:inline-flex'} />
-          <a href={primaryHref} onClick={() => primaryGoal && reachGoal(primaryGoal, { source: 'header' })} className={`${primaryClass} hidden min-h-[54px] whitespace-nowrap py-3 text-base shadow-color md:inline-flex ${home ? 'px-4' : 'px-7 hover:scale-105'}`}>
+          <a href={primaryHref} onClick={() => primaryGoal && reachGoal(primaryGoal, { source: 'header' })} className={`${primaryClass} hidden min-h-[54px] whitespace-nowrap py-3 text-base shadow-color md:inline-flex ${home ? 'home-header-cta' : 'px-7 hover:scale-105'}`}>
             {primaryLabel}
-            <Icon name="arrow" className="relative h-5 w-5" />
+            {home ? <span className="home-action-icon"><Icon name="arrow" /></span> : <Icon name="arrow" className="relative h-5 w-5" />}
           </a>
           <button
             type="button"
@@ -72,7 +72,7 @@ export function Header({ primaryHref = '/#programs', primaryLabel = 'Начат�
             {!focused && nav.map(([item, href]) => (
               <a
                 key={item}
-                href={href}
+                href={home && href === '/igry' ? '#games' : href}
                 onClick={closeMenu}
                 className="flex items-center rounded-[8px] px-4 py-3.5 text-base font-extrabold text-ink/72 transition hover:bg-white/80 hover:text-ink"
               >

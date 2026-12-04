@@ -5,7 +5,7 @@ import { LAUNCH_LABEL } from '@/data/launch.js';
 
 // Форма листа ожидания: показывается вместо блока оплаты на «скоро»-направлениях.
 // Собирает email в таблицу Waitlist; на запуске по нему делается рассылка.
-export function WaitlistForm({ direction, source = 'card', className = '', compact = false }) {
+export function WaitlistForm({ direction, source = 'card', className = '', compact = false, compactTone = 'lime' }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState('idle'); // idle | loading | done | error
   const [error, setError] = useState('');
@@ -70,7 +70,7 @@ export function WaitlistForm({ direction, source = 'card', className = '', compa
         <button
           type="submit"
           disabled={state === 'loading'}
-          className={`${compact ? 'home-action home-action-lime' : 'inline-flex h-[46px] items-center justify-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-extrabold text-white shadow-color transition hover:-translate-y-0.5 hover:bg-brand-blue/90'} disabled:cursor-not-allowed disabled:opacity-60`}
+          className={`${compact ? `home-action home-action-${compactTone}` : 'inline-flex h-[46px] items-center justify-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-extrabold text-white shadow-color transition hover:-translate-y-0.5 hover:bg-brand-blue/90'} disabled:cursor-not-allowed disabled:opacity-60`}
         >
           {state === 'loading' ? 'Отправляем…' : 'Сообщить о запуске'}
         </button>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { reachGoal } from '@/lib/metrika';
 import { getDirectionBySlug } from '@/data/directions.js';
+import { Icon } from './Icon.jsx';
 
 const questions = [
   { key: 'age', q: 'Сколько лет ребёнку?', opts: ['3–4 года', '5–7 лет', '8–10+ лет'] },
@@ -96,18 +97,18 @@ export function QuizAI() {
   }
 
   return (
-    <section className="px-5 py-12 sm:px-8 sm:py-14 lg:px-14 lg:py-16">
-      <div className="container-pad px-0">
-        <div className="mx-auto max-w-5xl overflow-hidden rounded-[34px] border border-white/80 bg-white/90 p-6 text-center shadow-luxe backdrop-blur-xl sm:p-9 lg:p-10">
-          <div className="mx-auto max-w-3xl">
-            <span className="section-kicker justify-center bg-brand-purple/8">✨ ИИ-подбор направления</span>
-            <h2 className="section-title mx-auto mt-5 max-w-2xl">Не знаете, что выбрать?</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-lg font-medium leading-8 text-ink/64">
+    <section className="home-quiz" aria-labelledby="home-quiz-title">
+      <div className="home-shell">
+        <div className="home-quiz-panel">
+          <div>
+            <p className="home-eyebrow"><Icon name="spark" /> ИИ-подбор направления</p>
+            <h2 id="home-quiz-title" className="home-title">Не знаете, что выбрать?</h2>
+            <p className="home-section-description">
               Ответьте на 3 коротких вопроса — подскажем курс, который лучше подходит возрасту, цели и текущей сложности ребёнка.
             </p>
           </div>
 
-          <div className="mx-auto mt-8 max-w-3xl">
+          <div className="home-quiz-interaction">
             {loading ? (
               <div className="py-12 text-center">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-blue to-brand-purple text-3xl shadow-color">
@@ -146,7 +147,7 @@ export function QuizAI() {
               </div>
             ) : (
               <div>
-                <div className="mb-6 flex flex-col items-center justify-center gap-3 text-xs font-extrabold uppercase tracking-[0.14em] text-ink/44 sm:flex-row sm:justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-[0.1em] text-[#65428D]">
                   <span>Вопрос {step + 1} из {questions.length}</span>
                   <div className="flex gap-1.5">
                     {questions.map((_, i) => (
@@ -154,13 +155,14 @@ export function QuizAI() {
                     ))}
                   </div>
                 </div>
-                <p className="text-center font-display text-2xl font-black text-ink sm:text-3xl">{questions[step].q}</p>
-                <div className="mx-auto mt-7 grid max-w-3xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <p className="text-left text-lg font-extrabold text-[#2E1D46] sm:text-xl">{questions[step].q}</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {questions[step].opts.map((o) => (
                     <button
                       key={o}
+                      type="button"
                       onClick={() => choose(o)}
-                      className="rounded-[16px] border border-ink/10 bg-white px-5 py-4 text-base font-bold text-ink/80 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-purple/40 hover:bg-brand-purple/5"
+                      className="home-quiz-choice"
                     >
                       {o}
                     </button>

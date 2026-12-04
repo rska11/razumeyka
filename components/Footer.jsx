@@ -30,7 +30,7 @@ export function Footer({ home = false }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-forest-900 text-porcelain">
+    <footer className={home ? 'home-footer' : 'bg-forest-900 text-porcelain'}>
       <div className={`container-pad py-14 sm:py-16 ${home ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))]' : ''}`}>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>

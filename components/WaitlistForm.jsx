@@ -47,31 +47,35 @@ export function WaitlistForm({ direction, source = 'card', className = '', compa
 
   return (
     <form onSubmit={submit} className={className}>
-      <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-brand-orange">Запуск {LAUNCH_LABEL}</p>
+      {compact ? (
+        <p className="text-sm font-semibold text-ink/70">Оставьте email, чтобы узнать об открытии.</p>
+      ) : (
+        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-brand-orange">Запуск {LAUNCH_LABEL}</p>
+      )}
       {!compact && (
         <p className="mt-1.5 text-sm font-semibold leading-6 text-ink/64">
           Оставьте email — сообщим, как только направление откроется, и дадим первые уроки бесплатно.
         </p>
       )}
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <div className={`mt-3 flex flex-col gap-2 ${compact ? '' : 'sm:flex-row'}`}>
         <input
           type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="ваш@email.ru"
-          className="field-input h-[46px] flex-1"
+          className="field-input mt-0 h-[46px] min-w-0 flex-1"
           aria-label="Email для уведомления о запуске"
         />
         <button
           type="submit"
           disabled={state === 'loading'}
-          className="inline-flex h-[46px] items-center justify-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-extrabold text-white shadow-color transition hover:-translate-y-0.5 hover:bg-brand-blue/90 disabled:cursor-not-allowed disabled:opacity-60"
+          className={`${compact ? 'home-action home-action-lime' : 'inline-flex h-[46px] items-center justify-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-extrabold text-white shadow-color transition hover:-translate-y-0.5 hover:bg-brand-blue/90'} disabled:cursor-not-allowed disabled:opacity-60`}
         >
           {state === 'loading' ? 'Отправляем…' : 'Сообщить о запуске'}
         </button>
       </div>
-      {state === 'error' && <p className="mt-2 text-xs font-bold text-brand-red">{error}</p>}
+      {state === 'error' && <p role="alert" className="mt-2 text-xs font-bold text-brand-red">{error}</p>}
     </form>
   );
 }

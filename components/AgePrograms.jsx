@@ -140,17 +140,18 @@ export function AgePrograms() {
                 key={group.id}
                 type="button"
                 onClick={() => setActiveId(group.id)}
+                aria-pressed={activeId === group.id}
                 className={`group relative overflow-hidden rounded-[24px] p-5 text-left transition duration-300 focus:outline-none focus:ring-4 focus:ring-gold-300/35 ${
                   activeId === group.id
-                    ? 'bg-ink text-white shadow-luxe'
+                    ? 'bg-[#C9F165] text-ink shadow-luxe'
                     : 'bg-white/68 text-ink/62 shadow-insetline hover:-translate-y-0.5 hover:bg-white hover:text-ink hover:shadow-color'
                 }`}
               >
                 <span className={`absolute -right-8 -top-8 h-24 w-24 rounded-full transition ${
-                  activeId === group.id ? 'bg-brand-yellow/24' : 'bg-brand-blue/10 group-hover:bg-brand-pink/12'
+                  activeId === group.id ? 'bg-white/40' : 'bg-brand-blue/10 group-hover:bg-brand-pink/12'
                 }`} />
                 <span className={`relative text-xs font-extrabold uppercase tracking-[0.16em] ${
-                  activeId === group.id ? 'text-brand-yellow' : 'text-gold-500'
+                  activeId === group.id ? 'text-forest-700' : 'text-gold-500'
                 }`}>{group.eyebrow}</span>
                 <span className="relative mt-2 block font-display text-3xl font-bold">{group.label}</span>
                 <span className="relative mt-3 block text-sm font-bold leading-5 opacity-75">{group.headline}</span>

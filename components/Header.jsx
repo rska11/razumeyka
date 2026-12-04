@@ -16,8 +16,10 @@ const nav = [
   ['Блог', '/blog'],
 ];
 
-export function Header({ primaryHref = '/#programs', primaryLabel = 'Начать бесплатно', primaryGoal = '', focused = false }) {
+export function Header({ primaryHref = '/#programs', primaryLabel = 'Начать бесплатно', primaryGoal = '', focused = false, home = false }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const primaryClass = home ? 'home-action home-action-orange' : 'primary-btn';
+  const mobileClass = home ? 'xl:hidden' : 'lg:hidden';
 
   function closeMenu() {
     setIsMenuOpen(false);
@@ -25,29 +27,29 @@ export function Header({ primaryHref = '/#programs', primaryLabel = 'Начат�
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-4 sm:px-6 sm:pt-5">
-      <div className="mx-auto flex min-h-[96px] max-w-[1380px] items-center justify-between gap-3 rounded-[8px] sm:gap-6 border border-white/70 bg-porcelain/86 px-5 py-4 shadow-color backdrop-blur-2xl sm:px-7 lg:px-8">
+      <div className={`mx-auto flex min-h-[96px] max-w-[1380px] items-center justify-between gap-3 rounded-[8px] border border-white/70 bg-porcelain/86 px-5 py-4 shadow-color backdrop-blur-2xl sm:px-7 lg:px-8 ${home ? '' : 'sm:gap-6'}`}>
         <a href="/" className="flex items-center pr-2" aria-label="Знайтон — на главную">
           <Logo />
         </a>
 
-        <nav className={`${focused ? 'hidden' : 'hidden lg:flex'} items-center gap-2 rounded-full border border-ink/8 bg-white/58 p-1.5 text-base font-extrabold text-ink/62 shadow-sm xl:gap-3`}>
+        <nav className={`hidden ${focused ? '' : home ? 'xl:flex' : 'lg:flex'} items-center rounded-full border border-ink/8 bg-white/58 p-1.5 font-extrabold text-ink/62 shadow-sm ${home ? 'gap-1 text-sm' : 'gap-2 text-base xl:gap-3'}`}>
           {nav.map(([item, href]) => (
-            <a key={item} href={href} className="rounded-full px-5 py-3 transition hover:scale-[1.03] hover:bg-forest-900 hover:text-porcelain">
+            <a key={item} href={href} className={`rounded-full py-3 transition hover:scale-[1.03] hover:bg-forest-900 hover:text-porcelain ${home ? 'px-3' : 'px-5'}`}>
               {item}
             </a>
           ))}
         </nav>
 
         <div className="flex items-center gap-3">
-          <AccountButton className="hidden lg:inline-flex" />
-          <a href={primaryHref} onClick={() => primaryGoal && reachGoal(primaryGoal, { source: 'header' })} className="primary-btn hidden min-h-[54px] px-7 py-3 text-base shadow-color hover:scale-105 md:inline-flex">
+          <AccountButton className={home ? 'hidden xl:inline-flex xl:!px-4' : 'hidden lg:inline-flex'} />
+          <a href={primaryHref} onClick={() => primaryGoal && reachGoal(primaryGoal, { source: 'header' })} className={`${primaryClass} hidden min-h-[54px] whitespace-nowrap py-3 text-base shadow-color md:inline-flex ${home ? 'px-4' : 'px-7 hover:scale-105'}`}>
             {primaryLabel}
             <Icon name="arrow" className="relative h-5 w-5" />
           </a>
           <button
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="flex h-12 w-12 items-center justify-center rounded-[8px] border border-ink/10 bg-white/80 text-ink shadow-sm transition hover:bg-white lg:hidden"
+            className={`flex h-12 w-12 items-center justify-center rounded-[8px] border border-ink/10 bg-white/80 text-ink shadow-sm transition hover:bg-white ${mobileClass}`}
             aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
             aria-expanded={isMenuOpen}
           >
@@ -65,7 +67,7 @@ export function Header({ primaryHref = '/#programs', primaryLabel = 'Начат�
       </div>
 
       {isMenuOpen && (
-        <div className="mx-auto mt-2 max-w-[1380px] overflow-hidden rounded-[8px] border border-white/70 bg-porcelain/96 shadow-color backdrop-blur-2xl lg:hidden">
+        <div className={`mx-auto mt-2 max-h-[calc(100dvh-132px)] max-w-[1380px] overflow-y-auto rounded-[8px] border border-white/70 bg-porcelain/96 shadow-color backdrop-blur-2xl ${mobileClass}`}>
           <nav className="flex flex-col gap-1 p-4">
             {!focused && nav.map(([item, href]) => (
               <a
@@ -83,7 +85,7 @@ export function Header({ primaryHref = '/#programs', primaryLabel = 'Начат�
                 primaryGoal && reachGoal(primaryGoal, { source: 'mobile_menu' });
                 closeMenu();
               }}
-              className="primary-btn mt-3 justify-center"
+              className={`${primaryClass} mt-3 justify-center`}
             >
               {primaryLabel}
               <Icon name="arrow" className="relative h-5 w-5" />

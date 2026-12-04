@@ -6,7 +6,7 @@ import { Icon } from './Icon.jsx';
 const methodCards = [
   {
     title: 'Понятная система',
-    text: 'У ребенка есть маршрут: от диагностики к упражнениям, закреплению и результату.',
+    text: 'Задания идут по порядку, от знакомства с навыком до самостоятельной практики.',
     icon: 'logic',
     number: '01',
     accent: 'from-brand-blue to-brand-cyan',
@@ -54,7 +54,6 @@ export function BetterThanSchool() {
           observer.disconnect();
         }
       },
-      { threshold: 0.22 },
     );
 
     if (sectionRef.current) {
@@ -142,7 +141,7 @@ export function BetterThanSchool() {
           <p className="text-lg font-bold leading-8 text-white/78">
             Игровые элементы остаются инструментом вовлечения. Основа результата — методика, последовательность и понятные шаги в своём темпе.
           </p>
-          <a href="/risovanie" className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-white px-5 text-sm font-extrabold text-ink transition hover:-translate-y-1">
+          <a href="/risovanie#uroki" className="home-action home-action-lime">
             Начать бесплатно
           </a>
         </div>

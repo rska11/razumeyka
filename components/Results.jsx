@@ -6,43 +6,27 @@ import { Icon } from './Icon.jsx';
 const resultCards = [
   {
     program: 'Ментальная арифметика',
-    headline: 'Считает в уме быстрее, чем на калькуляторе',
-    text: 'Ребенок начинает видеть логику счета и быстрее решает примеры.',
+    headline: 'Увереннее считает в уме',
+    text: 'Ребёнок разбирается, как устроен счёт, и тренируется решать примеры с абакусом и без него.',
     icon: 'abacus',
     gradient: 'from-brand-blue to-brand-cyan',
     bg: 'from-brand-blue/14 via-white to-brand-cyan/10',
   },
   {
-    program: 'Скорочтение',
-    headline: 'Читает быстрее и начинает понимать смысл',
-    text: 'Текст перестает быть нагрузкой: появляется скорость и уверенность.',
+    program: 'Подготовка к школе',
+    headline: 'Понимает инструкции и доводит задания до конца',
+    text: 'Ребёнок практикует чтение, счёт и письмо в коротких игровых заданиях.',
     icon: 'book',
     gradient: 'from-brand-orange to-brand-yellow',
     bg: 'from-brand-orange/14 via-white to-brand-yellow/12',
   },
   {
     program: 'Правополушарное рисование',
-    headline: 'Перестает бояться ошибок и начинает творить',
-    text: 'Ребенок смелее пробует, фантазирует и спокойно относится к “неидеально”.',
+    headline: 'Смелее рисует и придумывает свои сюжеты',
+    text: 'Ребёнок шаг за шагом создаёт рисунок и пробует собственные идеи.',
     icon: 'palette',
     gradient: 'from-brand-pink to-brand-purple',
     bg: 'from-brand-pink/14 via-white to-brand-purple/10',
-  },
-  {
-    program: 'Интуиция',
-    headline: 'Быстрее принимает решения и чувствует ответ',
-    text: 'Тренирует наблюдательность, внимание и внутреннюю уверенность.',
-    icon: 'spark',
-    gradient: 'from-brand-cyan to-brand-green',
-    bg: 'from-brand-cyan/14 via-white to-brand-green/10',
-  },
-  {
-    program: 'Языки',
-    headline: 'Начинает говорить, а не просто учить слова',
-    text: 'Слова превращаются в живую речь, фразы и смелость общаться.',
-    icon: 'theater',
-    gradient: 'from-brand-purple to-brand-blue',
-    bg: 'from-brand-purple/14 via-white to-brand-blue/10',
   },
 ];
 
@@ -58,7 +42,6 @@ export function Results() {
           observer.disconnect();
         }
       },
-      { threshold: 0.22 },
     );
 
     if (sectionRef.current) {
@@ -99,7 +82,7 @@ export function Results() {
               <article
                 key={card.program}
                 className={`group relative min-h-[270px] overflow-hidden rounded-[8px] border-2 border-white bg-gradient-to-br ${card.bg} p-6 shadow-card transition duration-500 hover:-translate-y-2 hover:scale-[1.012] hover:shadow-color ${
-                  index === 4 ? 'sm:col-span-2 sm:min-h-[230px]' : ''
+                  index === resultCards.length - 1 ? 'sm:col-span-2 sm:min-h-[230px]' : ''
                 } ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}
                 style={{ transitionDelay: `${index * 120}ms` }}
               >

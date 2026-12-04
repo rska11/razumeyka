@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Icon } from './Icon.jsx';
 
 const startPerks = [
-  'Сейчас открыты 3 направления: рисование, ментальная арифметика и подготовка к школе',
   'Первые уроки можно попробовать бесплатно, без карты',
   'Ребёнок занимается самостоятельно — по понятным шагам и в удобное время',
   'Доступ открывается на срок выбранного курса без автоматического продления',
@@ -14,6 +13,8 @@ const readyDirections = [
     shortTitle: 'Попробовать ментальную арифметику',
     text: 'Счёт, внимание, память и уверенность в примерах.',
     href: '/mentalnaya-arifmetika',
+    demo: '#uroki',
+    tone: 'home-action-lime',
     icon: 'abacus',
     gradient: 'from-[#079A78] via-[#16A6A1] to-[#3B82F6]',
   },
@@ -22,6 +23,8 @@ const readyDirections = [
     shortTitle: 'Попробовать рисование',
     text: 'Творчество, образное мышление и красивый результат.',
     href: '/risovanie',
+    demo: '#uroki',
+    tone: 'home-action-orange',
     icon: 'palette',
     gradient: 'from-[#7257E8] via-[#A855F7] to-[#EC4899]',
   },
@@ -30,6 +33,8 @@ const readyDirections = [
     shortTitle: 'Попробовать подготовку к школе',
     text: 'Речь, счёт, логика, внимание и самостоятельность.',
     href: '/podgotovka-k-shkole',
+    demo: '#quick-demo',
+    tone: 'home-action-orange',
     icon: 'book',
     gradient: 'from-[#246BFD] via-[#7257E8] to-[#F05A87]',
   },
@@ -69,8 +74,8 @@ export function FinalCTA() {
                 {readyDirections.map((direction) => (
                   <Link
                     key={direction.href}
-                    href={direction.href}
-                    className={'group inline-flex min-h-[58px] items-center justify-between gap-3 rounded-[20px] bg-gradient-to-r ' + direction.gradient + ' px-5 py-3.5 text-sm font-extrabold text-white shadow-color transition hover:-translate-y-1 hover:shadow-luxe'}
+                    href={`${direction.href}${direction.demo}`}
+                    className={`home-action ${direction.tone} group min-h-[58px] justify-between rounded-[20px] text-left`}
                   >
                     <span>{direction.shortTitle}</span>
                     <Icon name="arrow" className="h-5 w-5 shrink-0 transition group-hover:translate-x-1" />
@@ -105,13 +110,10 @@ export function FinalCTA() {
                 ))}
               </div>
 
-              <Link href="/#programs" className="mt-6 inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-blue via-brand-purple to-brand-pink px-6 py-3 text-sm font-extrabold text-white shadow-color transition hover:-translate-y-1 hover:shadow-luxe">
-                Посмотреть все направления
+              <Link href="/tarify" className="home-action home-action-lime mt-6 min-h-[54px] w-full">
+                Посмотреть тарифы
                 <Icon name="arrow" className="h-5 w-5" />
               </Link>
-              <p className="mt-3 text-center text-xs font-medium text-ink/44">
-                Остальные направления готовим к запуску
-              </p>
             </div>
           </div>
         </div>

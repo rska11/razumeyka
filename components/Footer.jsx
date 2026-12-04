@@ -26,21 +26,21 @@ const directions = [
   ['Русский язык для детей', '/russkiy-yazyk-dlya-detey'],
 ];
 
-export function Footer() {
+export function Footer({ home = false }) {
   const year = new Date().getFullYear();
 
   return (
     <footer className="bg-forest-900 text-porcelain">
-      <div className="container-pad py-14 sm:py-16">
+      <div className={`container-pad py-14 sm:py-16 ${home ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))]' : ''}`}>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Logo theme="dark" />
             <p className="mt-5 max-w-xs text-sm font-medium leading-7 text-white/54">
-              Онлайн-платформа для развития детей 3–10+ лет. Правополушарное рисование, ментальная арифметика, скорочтение, интуиция и языки.
+              Онлайн-платформа для развития детей от 3 лет. Правополушарное рисование, ментальная арифметика и подготовка к школе.
             </p>
             <a
-              href="/#programs"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-gold-300 px-5 py-3 text-sm font-extrabold text-forest-900 shadow-luxe transition hover:-translate-y-0.5 hover:bg-white"
+              href={home ? '#free-lessons' : '/#programs'}
+              className={home ? 'home-action home-action-lime mt-6' : 'mt-6 inline-flex items-center gap-2 rounded-full bg-gold-300 px-5 py-3 text-sm font-extrabold text-forest-900 shadow-luxe transition hover:-translate-y-0.5 hover:bg-white'}
             >
               Начать бесплатно
               <Icon name="arrow" className="h-4 w-4" />

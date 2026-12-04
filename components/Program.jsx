@@ -6,8 +6,8 @@ import { Icon } from './Icon.jsx';
 const steps = [
   {
     number: '01',
-    title: 'Диагностика',
-    text: 'Определяем возрастной уровень, внимание, скорость чтения и уверенность ребенка.',
+    title: 'Выбор курса',
+    text: 'Выберите курс по возрасту ребёнка и навыку, который хотите развить.',
     icon: 'focus',
     image: '/images/course-intuition.webp',
     color: 'brand-blue',
@@ -17,8 +17,8 @@ const steps = [
   },
   {
     number: '02',
-    title: 'Маршрут развития',
-    text: 'Подбираем направления и нагрузку: счет, чтение, творчество, речь и уверенность.',
+    title: 'Первые уроки',
+    text: 'Попробуйте бесплатные уроки и посмотрите, подходит ли ребёнку формат.',
     icon: 'arrow',
     image: '/images/hero-learning.webp',
     color: 'brand-orange',
@@ -62,7 +62,6 @@ export function Program() {
           observer.disconnect();
         }
       },
-      { threshold: 0.2 },
     );
 
     if (sectionRef.current) {
@@ -82,10 +81,10 @@ export function Program() {
           <div className="grid gap-7 lg:grid-cols-[0.72fr_1fr] lg:items-end">
             <div>
               <span className="comic-label">Программа обучения</span>
-              <h2 className="section-title mt-5">Понятный путь от диагностики до результата</h2>
+              <h2 className="section-title mt-5">От выбора курса до первых результатов</h2>
             </div>
             <p className="text-lg font-medium leading-8 text-ink/62">
-              Это не список тем, а последовательный сценарий развития: сначала понимаем ребенка, затем строим маршрут, проводим занятия и показываем родителям видимый прогресс.
+              Выберите курс, попробуйте первые уроки и наблюдайте за прогрессом ребёнка по его работам и пройденным заданиям.
             </p>
           </div>
 

@@ -54,7 +54,6 @@ export function PainPoints() {
           observer.disconnect();
         }
       },
-      { threshold: 0.22 },
     );
 
     if (sectionRef.current) {

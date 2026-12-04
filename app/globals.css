@@ -58,6 +58,11 @@
     @apply font-bold;
   }
 
+  .hero-heading {
+    font-family: 'Nunito Sans', Manrope, Arial, sans-serif;
+    font-weight: 900;
+  }
+
   .section-title {
     font-family: 'Plus Jakarta Sans', Manrope, Arial, sans-serif;
     color: #0b1f3a;
@@ -91,6 +96,22 @@
 
   .secondary-btn {
     @apply inline-flex min-h-[58px] items-center justify-center rounded-full border-2 border-ink/12 bg-white/78 px-7 py-3.5 text-base font-extrabold text-ink shadow-card backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-brand-pink/38 hover:bg-white hover:shadow-color focus:outline-none focus:ring-4 focus:ring-brand-pink/20;
+  }
+
+  .home-action {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-extrabold text-ink shadow-card transition hover:-translate-y-0.5 hover:shadow-color focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+
+  .home-action-orange {
+    @apply bg-[#FFAA4F] hover:bg-[#FF982C];
+  }
+
+  .home-action-lime {
+    @apply bg-[#C9F165] hover:bg-[#B7E84A];
+  }
+
+  .home-main section[id] {
+    scroll-margin-top: 124px;
   }
 
   .premium-card {
@@ -170,6 +191,32 @@
 
   .hero-orbit {
     background: conic-gradient(from 120deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b, #22c55e, #3b82f6);
+  }
+
+  .hero-sticker {
+    position: absolute;
+    aspect-ratio: 1;
+    background-image: url('/images/hero-stickers.webp');
+    background-repeat: no-repeat;
+    background-size: 200% 200%;
+    filter: drop-shadow(0 7px 9px rgba(24, 32, 67, 0.2));
+    transform: rotate(var(--sticker-tilt));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-stickers-visible='true'] .hero-sticker {
+      animation: hero-sticker-drift 4.6s ease-in-out var(--sticker-delay, 0s) both;
+    }
+  }
+}
+
+@keyframes hero-sticker-drift {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--sticker-tilt));
+  }
+
+  44% {
+    transform: translateY(-11px) rotate(calc(var(--sticker-tilt) + 9deg));
   }
 }
 

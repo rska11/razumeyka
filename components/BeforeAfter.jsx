@@ -15,13 +15,13 @@ const rows = [
   },
   {
     beforeLabel: 'Было',
-    before: 'Стесняется выступать',
+    before: 'Боится ошибиться в рисунке',
     afterLabel: 'После',
-    after: 'Увереннее говорит, отвечает и держит внимание аудитории',
+    after: 'Смелее пробует новые линии, формы и цвета',
     color: 'from-brand-pink to-brand-purple',
-    icon: 'theater',
-    note: 'голос + подача',
-    photo: '/images/course-acting.webp',
+    icon: 'palette',
+    note: 'уверенность в рисунке',
+    photo: '/images/course-drawing.webp',
   },
   {
     beforeLabel: 'Было',
@@ -47,7 +47,6 @@ export function BeforeAfter() {
           observer.disconnect();
         }
       },
-      { threshold: 0.25 },
     );
 
     if (sectionRef.current) {

@@ -38,7 +38,7 @@ export default function HomePage() {
             alternateName: "Онлайн-платформа «Знайтон»",
             url: "https://znayton.ru",
             description:
-              "Онлайн-платформа для развития детей 3–10+ лет: правополушарное рисование, ментальная арифметика, скорочтение и другие направления.",
+              "Онлайн-платформа для развития детей от 3 лет. Открытые курсы: правополушарное рисование, ментальная арифметика и подготовка к школе.",
             logo: "https://znayton.ru/images/logo.png",
             email: "znayton@genpic.ai",
             areaServed: "RU",
@@ -60,8 +60,8 @@ export default function HomePage() {
           }),
         }}
       />
-      <Header />
-      <main>
+      <Header home primaryHref="#free-lessons" />
+      <main className="home-main">
         <Hero />
         <section id="games" aria-labelledby="home-games-title" className="relative overflow-hidden bg-[#F6F8FC] px-5 py-14 sm:px-8 lg:px-14 lg:py-20">
           <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-brand-blue/12 blur-3xl" />
@@ -96,7 +96,7 @@ export default function HomePage() {
                       <p className="mt-2 max-w-xl text-sm font-semibold leading-6 text-white/62">Определяй число на абакусе, выбирай трассу и веди корабль через восемь игровых миссий.</p>
                     </div>
                   </div>
-                  <span className="mt-7 inline-flex items-center gap-2 text-sm font-extrabold text-[#9AF3D6]">Играть бесплатно <b className="transition group-hover:translate-x-1">→</b></span>
+                  <span className="home-action home-action-lime mt-7 self-start">Играть бесплатно <b aria-hidden="true" className="transition group-hover:translate-x-1">→</b></span>
                 </div>
               </Link>
 
@@ -113,7 +113,7 @@ export default function HomePage() {
                       <p className="mt-2 max-w-xl text-sm font-semibold leading-6 text-white/64">Помогай лисёнку Искре выбирать следующий камень и осваивай числовой ряд в движении.</p>
                     </div>
                   </div>
-                  <span className="mt-7 inline-flex items-center gap-2 text-sm font-extrabold text-[#FFE19B]">Играть бесплатно <b className="transition group-hover:translate-x-1">→</b></span>
+                  <span className="home-action home-action-orange mt-7 self-start">Играть бесплатно <b aria-hidden="true" className="transition group-hover:translate-x-1">→</b></span>
                 </div>
               </Link>
             </div>
@@ -134,7 +134,7 @@ export default function HomePage() {
         <FAQ />
         <FinalCTA />
       </main>
-      <Footer />
+      <Footer home />
       <StickyMobileCTA />
     </>
   );

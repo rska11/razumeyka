@@ -54,7 +54,6 @@ export function PresentationMap() {
           observer.disconnect();
         }
       },
-      { threshold: 0.2 },
     );
 
     if (sectionRef.current) {

@@ -19,9 +19,9 @@ export function FAQ() {
       <div className="container-pad relative">
         <div className="mx-auto max-w-[840px]">
           <span className="section-kicker">Вопросы и ответы</span>
-          <h2 className="section-title mt-5">Всё, что важно знать перед записью</h2>
+          <h2 className="section-title mt-5">Всё, что важно знать перед первым занятием</h2>
           <p className="mt-5 max-w-xl text-lg font-medium leading-8 text-ink/62">
-            Если не нашли ответ — напишите нам, ответим в течение 10 минут.
+            Если не нашли ответ, <a href="mailto:znayton@genpic.ai" className="font-bold text-ink underline underline-offset-4">напишите нам</a>.
           </p>
 
           <div className="mt-10 grid gap-3">

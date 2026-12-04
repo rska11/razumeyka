@@ -33,7 +33,7 @@ export function QuizAI() {
   const [loadMsg, setLoadMsg] = useState(0);
   const [result, setResult] = useState(null);
   const [reasonShown, setReasonShown] = useState('');
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
 
   // вращаем сообщения «ИИ думает»
   useEffect(() => {
@@ -58,7 +58,7 @@ export function QuizAI() {
 
   async function submit(na) {
     setLoading(true);
-    setError(null);
+    setError(false);
     const text = `Возраст: ${na.age}. Цель: ${na.goal}. Беспокоит: ${na.worry}.`;
     try {
       const res = await fetch('/api/quiz', {
@@ -71,10 +71,10 @@ export function QuizAI() {
         setResult(data);
         reachGoal('quiz_complete');
       } else {
-        setError(data.detail ? `${data.error || 'Ошибка'}: ${data.detail}` : 'Не удалось получить ответ ИИ.');
+        setError(true);
       }
-    } catch (e) {
-      setError(`Сеть: ${String(e).slice(0, 120)}`);
+    } catch {
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ export function QuizAI() {
     setStep(0);
     setAnswers({});
     setResult(null);
-    setError(null);
+    setError(false);
   }
 
   return (
@@ -132,18 +132,16 @@ export function QuizAI() {
                   {reasonShown.length < (result.reason?.length ?? 0) && <span className="animate-pulse">▋</span>}
                 </p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
-                  <Link href={getDirectionBySlug(result.slug)?.href ?? `/${result.slug}`} className="primary-btn">Смотреть направление</Link>
-                  <a href="/risovanie" className="secondary-btn">Начать бесплатно</a>
+                  <Link href={getDirectionBySlug(result.slug)?.href ?? `/${result.slug}`} className="home-action home-action-orange">Смотреть направление</Link>
                 </div>
                 <button onClick={restart} className="mx-auto mt-5 block text-sm font-extrabold text-ink/50 transition hover:text-ink">Пройти заново</button>
               </div>
             ) : error ? (
               <div className="rounded-[20px] border border-brand-red/20 bg-brand-red/6 p-7 text-center">
-                <p className="text-base font-bold text-ink/72">Не удалось подобрать автоматически.</p>
-                <p className="mt-2 break-words text-xs font-medium text-ink/50">{error}</p>
+                <p role="alert" className="text-base font-bold text-ink/72">Не удалось подобрать курс. Попробуйте ещё раз или выберите направление в каталоге.</p>
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  <button onClick={restart} className="secondary-btn">Попробовать снова</button>
-                  <a href="/#programs" className="primary-btn">Все направления</a>
+                  <button type="button" onClick={restart} className="home-action home-action-orange">Попробовать снова</button>
+                  <a href="#programs" className="home-action home-action-lime">Все направления</a>
                 </div>
               </div>
             ) : (

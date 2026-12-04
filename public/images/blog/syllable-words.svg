@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" role="img" aria-labelledby="title desc">
+  <title id="title">Разбираем слова на слоги</title>
+  <desc id="desc">Слово мама — слоги МА и МА, кошка — КО и ШКА, шарик — ША и РИК. Правило: согласная между двумя гласными уходит к следующему слогу, например ко-шка, ша-рик. Штрих отмечает ударный слог.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1440" y2="810" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF7EB"/>
+      <stop offset="1" stop-color="#FFEFDD"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="810" rx="32" fill="url(#bg)"/>
+  <circle cx="1380" cy="120" r="130" fill="#F59E0B" opacity="0.08"/>
+  <circle cx="90" cy="730" r="100" fill="#7257E8" opacity="0.05"/>
+  <g font-family="Arial,sans-serif">
+    <text x="48" y="72" font-size="44" font-weight="800" fill="#07152F">Разбираем слова на слоги</text>
+    <g>
+      <rect x="40" y="104" width="1360" height="128" rx="24" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="90" y="186" font-size="46" font-weight="800" fill="#07152F">мама</text>
+      <line x1="370" y1="168" x2="470" y2="168" stroke="#F59E0B" stroke-width="8" stroke-linecap="round"/>
+      <polygon points="470,150 505,168 470,186" fill="#F59E0B"/>
+      <rect x="540" y="126" width="150" height="84" rx="20" fill="#F59E0B"/>
+      <text x="615" y="186" text-anchor="middle" font-size="50" font-weight="800" fill="#FFFFFF">МА´</text>
+      <rect x="710" y="126" width="150" height="84" rx="20" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.16" stroke-width="2.5"/>
+      <text x="785" y="186" text-anchor="middle" font-size="50" font-weight="800" fill="#07152F">МА</text>
+      <text x="920" y="182" font-size="24" fill="#07152F" fill-opacity="0.45">две гласные — два хлопка</text>
+    </g>
+    <g>
+      <rect x="40" y="252" width="1360" height="128" rx="24" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="90" y="334" font-size="46" font-weight="800" fill="#07152F">кошка</text>
+      <line x1="370" y1="316" x2="470" y2="316" stroke="#F59E0B" stroke-width="8" stroke-linecap="round"/>
+      <polygon points="470,298 505,316 470,334" fill="#F59E0B"/>
+      <rect x="540" y="274" width="150" height="84" rx="20" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.16" stroke-width="2.5"/>
+      <text x="615" y="334" text-anchor="middle" font-size="50" font-weight="800" fill="#07152F">КО</text>
+      <rect x="710" y="274" width="150" height="84" rx="20" fill="#F59E0B"/>
+      <text x="785" y="334" text-anchor="middle" font-size="46" font-weight="800" fill="#FFFFFF">ШКА</text>
+      <text x="920" y="330" font-size="24" fill="#07152F" fill-opacity="0.45">«ш» — к следующему слогу</text>
+    </g>
+    <g>
+      <rect x="40" y="400" width="1360" height="128" rx="24" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="90" y="482" font-size="46" font-weight="800" fill="#07152F">шарик</text>
+      <line x1="370" y1="464" x2="470" y2="464" stroke="#F59E0B" stroke-width="8" stroke-linecap="round"/>
+      <polygon points="470,446 505,464 470,482" fill="#F59E0B"/>
+      <rect x="540" y="422" width="150" height="84" rx="20" fill="#F59E0B"/>
+      <text x="615" y="482" text-anchor="middle" font-size="50" font-weight="800" fill="#FFFFFF">ША</text>
+      <rect x="710" y="422" width="150" height="84" rx="20" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.16" stroke-width="2.5"/>
+      <text x="785" y="482" text-anchor="middle" font-size="46" font-weight="800" fill="#07152F">РИК</text>
+      <text x="920" y="478" font-size="24" fill="#07152F" fill-opacity="0.45">«р» — к следующему слогу</text>
+    </g>
+    <rect x="40" y="568" width="1360" height="116" rx="24" fill="#FFF1DC" stroke="#F59E0B" stroke-width="3"/>
+    <rect x="70" y="592" width="10" height="68" rx="5" fill="#F59E0B"/>
+    <text x="104" y="614" font-size="28" font-weight="700" fill="#07152F">Правило переноса: согласная между двумя гласными — к следующему слогу:</text>
+    <text x="104" y="656" font-size="32" font-weight="800" fill="#B45309">ко-шка, ша-рик</text>
+    <text x="48" y="724" font-size="24" fill="#07152F" fill-opacity="0.55">´ — ударный слог</text>
+  </g>
+</svg>

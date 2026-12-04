@@ -34,6 +34,8 @@ function readingMinutes(body) {
 }
 
 const postMeta = {
+  'kak-nauchit-rebenka-chitat-po-slogam': { category: 'Чтение', gradient: 'from-[#F59E0B] via-[#F97316] to-[#EC4899]' },
+  'risovanie-rybki': { category: 'Рисование', gradient: 'from-[#079A78] via-[#246BFD] to-[#7257E8]' },
   'risovanie-tsvetnymi-karandashami': { category: 'Рисование', gradient: 'from-[#7257E8] via-[#D946EF] to-[#F05A87]' },
   'razvitie-vospriyatiya-u-detey': { category: 'Восприятие', gradient: 'from-[#079A78] via-[#246BFD] to-[#7257E8]' },
   'razvitie-socialnyh-navykov-detey': { category: 'Общение', gradient: 'from-[#079A78] via-[#246BFD] to-[#7257E8]' },

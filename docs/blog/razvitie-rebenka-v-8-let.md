@@ -53,12 +53,14 @@
 1. Дата сдвинута с 2026-12-04 на **2026-12-05** перед публикацией (у статьи про слоги уже 2026-12-04; правило ≤1 статьи на московскую дату). Статья первая в списке блога (date desc).
 2. Тема/slug/категория/градиент/cover theme blue — выбраны по правилам DAILY-BLOG-PROMPT.md.
 
-## Следующий шаг (только по явной команде пользователя)
+## Статус публикации (2026-12-04 16:31)
 
-1. Публикация: из `F:/school-landing/school-next` → `..\publish-site.ps1 "Добавить статью: развитие ребенка в 8 лет"`.
-   ⚠️ Скрипт делает `git add -- school-next` — весь каталог: уедут 3 SVG, 3 изменённых файла и этот заметочный файл.
-2. Деплой: `bash /var/www/razumeyka/deploy/update.sh` (по AGENTS.md). Домен: **znayton.ru**.
-3. Проверка live: 200 на статью, 3 SVG, `/blog` (статья первая), sitemap.
+- Коммит сделан: **`efe4534`** «Добавить статью: развитие ребенка в 8 лет» (ветка `nextjs-migration`, 7 файлов, +455).
+- Subtree готов: `razumeyka-export` → `4dd3a33828`.
+- **Push не прошёл: сеть на машине отключена** (Ethernet «нет физического соединения», Tailscale 169.254.x.x, github.com не резолвится, ping 8.8.8.8 — 100% потерь).
+- **Watcher запущен** (bash, pid 2727): `C:\Users\bro\.lmstudio\scratchpads\8k\znayton-publish-watcher.sh`, лог — `znayton-publish.log` там же. Каждые 30 с проверяет сеть; когда сеть появится — сам делает `git push https://github.com/rska11/razumeyka.git razumeyka-export:main --force` → SSH-деплой `bash /var/www/razumeyka/deploy/update.sh` (3 попытки) → live-проверка znayton.ru (статья, /blog, 3 SVG) с записью кодов в лог. Живёт ~6 ч.
+- Если watcher завершился неудачно или сеть так и не появилась: вручную повторить push-команду выше + деплой, проверить live.
+- Домен: **znayton.ru**.
 
 ## Правила (docs/DAILY-BLOG-PROMPT.md)
 

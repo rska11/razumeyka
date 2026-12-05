@@ -2,8 +2,8 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 
-function shuffled() {
-  const arr = Array.from({ length: 25 }, (_, i) => i + 1);
+function shuffled(total) {
+  const arr = Array.from({ length: total }, (_, i) => i + 1);
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -11,8 +11,10 @@ function shuffled() {
   return arr;
 }
 
-export function SchulteTable() {
-  const [grid, setGrid] = useState(() => Array.from({ length: 25 }, (_, i) => i + 1));
+export function SchulteTable({ size = 5, onRound, finished = false } = {}) {
+  const total = size * size;
+  const embedded = Boolean(onRound);
+  const [grid, setGrid] = useState(() => Array.from({ length: total }, (_, i) => i + 1));
   const [next, setNext] = useState(1);
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
@@ -21,12 +23,20 @@ export function SchulteTable() {
   const [wrong, setWrong] = useState(null);
   const startAt = useRef(0);
   const raf = useRef(0);
+  const wrongTimer = useRef(0);
 
   useEffect(() => {
-    const b = Number(localStorage.getItem('schulte-best'));
-    if (b) setBest(b);
-    return () => cancelAnimationFrame(raf.current);
-  }, []);
+    if (!embedded) {
+      try {
+        const b = Number(localStorage.getItem('schulte-best'));
+        if (b) setBest(b);
+      } catch {}
+    }
+    return () => {
+      cancelAnimationFrame(raf.current);
+      clearTimeout(wrongTimer.current);
+    };
+  }, [embedded]);
 
   const tick = useCallback(() => {
     setTime((performance.now() - startAt.current) / 1000);
@@ -34,8 +44,10 @@ export function SchulteTable() {
   }, []);
 
   function begin() {
-    setGrid(shuffled());
+    setGrid(shuffled(total));
     setNext(1);
+    setWrong(null);
+    clearTimeout(wrongTimer.current);
     setDone(false);
     setStarted(true);
     setTime(0);
@@ -48,18 +60,20 @@ export function SchulteTable() {
     if (!started || done) return;
     if (n !== next) {
       setWrong(n);
-      setTimeout(() => setWrong(null), 280);
+      clearTimeout(wrongTimer.current);
+      wrongTimer.current = setTimeout(() => setWrong(null), 280);
       return;
     }
-    if (n === 25) {
+    if (n === total) {
       cancelAnimationFrame(raf.current);
       const t = (performance.now() - startAt.current) / 1000;
       setTime(t);
       setStarted(false);
       setDone(true);
-      if (!best || t < best) {
+      onRound?.(true, Number(t.toFixed(1)));
+      if (!embedded && (!best || t < best)) {
         setBest(t);
-        localStorage.setItem('schulte-best', String(t));
+        try { localStorage.setItem('schulte-best', String(t)); } catch {}
       }
     } else {
       setNext(n + 1);
@@ -85,10 +99,11 @@ export function SchulteTable() {
       </div>
 
       <div className="relative mt-5">
-        <div className="mx-auto grid max-w-md grid-cols-5 gap-2">
+        <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
           {grid.map((n) => (
             <button
               key={n}
+              type="button"
               onClick={() => click(n)}
               disabled={!started}
               className={`aspect-square rounded-[12px] text-lg font-black transition sm:text-xl ${
@@ -110,17 +125,19 @@ export function SchulteTable() {
               {done ? (
                 <p className="font-display text-2xl font-black text-brand-green">Готово за {time.toFixed(1)} с! 🎉</p>
               ) : (
-                <p className="max-w-xs text-lg font-bold text-ink/72">Находи числа по порядку 1→25 как можно быстрее</p>
+                <p className="max-w-xs text-lg font-bold text-ink/72">{embedded ? `Находи числа по порядку от 1 до ${total}` : 'Находи числа по порядку 1→25 как можно быстрее'}</p>
               )}
-              <button onClick={begin} className="primary-btn mt-4">{done ? 'Ещё раз' : 'Старт'}</button>
+              {!(embedded && finished) && <button type="button" data-course-next={done && embedded ? '' : undefined} onClick={begin} className="primary-btn mt-4">
+                {done ? (embedded ? 'Следующий раунд' : 'Ещё раз') : 'Старт'}
+              </button>}
             </div>
           </div>
         )}
       </div>
 
-      <p className="mt-4 text-center text-sm font-semibold text-ink/56">
+      {!embedded && <p className="mt-4 text-center text-sm font-semibold text-ink/56">
         Классическое упражнение скорочтения: расширяет «поле зрения» и внимание. Взрослым тоже полезно 😉
-      </p>
+      </p>}
     </div>
   );
 }

@@ -55,3 +55,6 @@ prisma/dev.db-journal
 prisma/ci.db*
 ci.db*
 /.daily-blog/
+
+# Local Kilo settings
+.kilo/

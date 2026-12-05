@@ -122,7 +122,8 @@ function shuffle(arr) {
   return copy;
 }
 
-export function WordPyramid() {
+export function WordPyramid({ onRound } = {}) {
+  const embedded = Boolean(onRound);
   const [stepIdx, setStepIdx] = useState(0);
   const [phase, setPhase] = useState('idle'); // idle | focus | show | choose | feedback
   const [pair, setPair] = useState(null);
@@ -139,17 +140,19 @@ export function WordPyramid() {
   }, []);
 
   useEffect(() => {
-    const saved = Number(localStorage.getItem('pyramid-max-step'));
-    if (saved && saved >= 1 && saved <= SPREAD_STEPS.length) {
-      setMaxStepReached(saved);
+    if (!embedded) {
+      try {
+        const saved = Number(localStorage.getItem('pyramid-max-step'));
+        if (saved && saved >= 1 && saved <= SPREAD_STEPS.length) setMaxStepReached(saved);
+      } catch {}
     }
     return clearTimers;
-  }, [clearTimers]);
+  }, [clearTimers, embedded]);
 
   const currentSpread = SPREAD_STEPS[stepIdx] || SPREAD_STEPS[0];
 
   const runFlash = useCallback(
-    (targetPair, spreadCfg) => {
+    (spreadCfg) => {
       clearTimers();
       setPicked(null);
       setPhase('focus');
@@ -176,7 +179,7 @@ export function WordPyramid() {
     setPair(chosen);
     setOptions(shuffle(chosen.options));
     const spreadCfg = SPREAD_STEPS[nextIdx] || SPREAD_STEPS[0];
-    runFlash(chosen, spreadCfg);
+    runFlash(spreadCfg);
   }
 
   function handlePick(option) {
@@ -186,12 +189,13 @@ export function WordPyramid() {
     setPhase('feedback');
 
     const ok = option === pair.full;
+    onRound?.(ok);
     if (ok) {
       playSound('ok');
       const nextStepIdx = Math.min(SPREAD_STEPS.length - 1, stepIdx + 1);
       setScore((s) => s + (stepIdx + 1) * 15);
       const nextStepNumber = nextStepIdx + 1;
-      if (nextStepNumber > maxStepReached) {
+      if (!embedded && nextStepNumber > maxStepReached) {
         setMaxStepReached(nextStepNumber);
         try {
           localStorage.setItem('pyramid-max-step', String(nextStepNumber));
@@ -216,13 +220,13 @@ export function WordPyramid() {
           <span className="rounded-full bg-brand-orange/12 px-3.5 py-1.5 text-xs font-extrabold text-brand-orange">
             Очки: {score}
           </span>
-          <span className="rounded-full bg-brand-green/14 px-3.5 py-1.5 text-xs font-extrabold text-forest-700">
+          {!embedded && <span className="rounded-full bg-brand-green/14 px-3.5 py-1.5 text-xs font-extrabold text-forest-700">
             Рекорд: {maxStepReached}/6
-          </span>
+          </span>}
         </div>
 
         <div className="flex items-center gap-1" aria-label="Ширина пирамиды">
-          {SPREAD_STEPS.map((s, idx) => (
+          {!embedded && SPREAD_STEPS.map((s, idx) => (
             <button
               key={s.step}
               type="button"
@@ -301,7 +305,7 @@ export function WordPyramid() {
               {phase === 'choose' && (
                 <button
                   type="button"
-                  onClick={() => runFlash(pair, currentSpread)}
+                  onClick={() => runFlash(currentSpread)}
                   className="text-xs font-extrabold text-brand-purple underline underline-offset-2 hover:text-brand-blue"
                 >
                   Показать ещё раз
@@ -352,6 +356,7 @@ export function WordPyramid() {
                 <button
                   type="button"
                   onClick={() => startRound(stepIdx)}
+                  data-course-next=""
                   className="primary-btn min-h-[42px] px-5 py-2 text-sm"
                 >
                   Следующая ступень →
@@ -362,9 +367,9 @@ export function WordPyramid() {
         )}
       </div>
 
-      <p className="mt-4 text-center text-xs font-semibold text-ink/56">
+      {!embedded && <p className="mt-4 text-center text-xs font-semibold text-ink/56">
         Клиновидная пирамида учит глаза видеть сразу несколько слов в строке и не терять начало предложения.
-      </p>
+      </p>}
     </div>
   );
 }

@@ -67,19 +67,21 @@ function shuffle(arr) {
   return copy;
 }
 
-export function FieldOfVision() {
-  const [tier, setTier] = useState('easy');
+export function FieldOfVision({ initialTier = 'easy', wordItems, onRound } = {}) {
+  const embedded = Boolean(onRound);
+  const [tier, setTier] = useState(initialTier);
   const [phase, setPhase] = useState('idle'); // idle | focus | flash | choose | feedback
-  const [flashMs, setFlashMs] = useState(WORD_BANKS.easy.startMs);
+  const [flashMs, setFlashMs] = useState(embedded ? (initialTier === 'easy' && wordItems ? 1000 : 850) : WORD_BANKS[initialTier].startMs);
   const [bestMs, setBestMs] = useState(null);
   const [streak, setStreak] = useState(0);
   const [score, setScore] = useState(0);
   const [round, setRound] = useState(0);
+  const [replays, setReplays] = useState(0);
   const [currentItem, setCurrentItem] = useState(null);
   const [shuffledOptions, setShuffledOptions] = useState([]);
   const [picked, setPicked] = useState(null);
   const timersRef = useRef([]);
-  const lastWordRef = useRef(null);
+  const seenWords = useRef([]);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach(clearTimeout);
@@ -87,15 +89,17 @@ export function FieldOfVision() {
   }, []);
 
   useEffect(() => {
-    const saved = Number(localStorage.getItem('fov-best-ms'));
-    if (saved && saved >= 100 && saved <= 1000) {
-      setBestMs(saved);
+    if (!embedded) {
+      try {
+        const saved = Number(localStorage.getItem('fov-best-ms'));
+        if (saved && saved >= 100 && saved <= 1000) setBestMs(saved);
+      } catch {}
     }
     return clearTimers;
-  }, [clearTimers]);
+  }, [clearTimers, embedded]);
 
   const launchFlash = useCallback(
-    (item, durationMs) => {
+    (durationMs) => {
       clearTimers();
       setPicked(null);
       setPhase('focus');
@@ -116,20 +120,23 @@ export function FieldOfVision() {
 
   function startRound(customTier = tier, customMs = flashMs) {
     unlockAudio();
-    const bank = WORD_BANKS[customTier].items;
-    const pool = bank.filter((it) => it.word !== lastWordRef.current);
+    const bank = wordItems ?? WORD_BANKS[customTier].items;
+    const excluded = wordItems && seenWords.current.length >= bank.length ? seenWords.current.slice(-1) : seenWords.current;
+    const pool = bank.filter((item) => !excluded.includes(item.word));
     const nextItem = pool[Math.floor(Math.random() * pool.length)] || bank[0];
-    lastWordRef.current = nextItem.word;
+    seenWords.current = wordItems ? [...excluded, nextItem.word] : [nextItem.word];
     setCurrentItem(nextItem);
     setShuffledOptions(shuffle(nextItem.options));
     setRound((r) => r + 1);
-    launchFlash(nextItem, customMs);
+    setReplays(0);
+    launchFlash(customMs);
   }
 
   function replayFlash() {
-    if (!currentItem) return;
+    if (!currentItem || (embedded && replays >= 1)) return;
     unlockAudio();
-    launchFlash(currentItem, flashMs);
+    setReplays((count) => count + 1);
+    launchFlash(flashMs);
   }
 
   function changeTier(nextTier) {
@@ -148,6 +155,7 @@ export function FieldOfVision() {
     setPhase('feedback');
 
     const isCorrect = option === currentItem.word;
+    onRound?.(isCorrect);
     if (isCorrect) {
       playSound('ok');
       const nextStreak = streak + 1;
@@ -155,7 +163,7 @@ export function FieldOfVision() {
       setScore((s) => s + Math.round(1000 / flashMs) * 5);
 
       const achievedMs = flashMs;
-      if (!bestMs || achievedMs < bestMs) {
+      if (!embedded && (!bestMs || achievedMs < bestMs)) {
         setBestMs(achievedMs);
         try {
           localStorage.setItem('fov-best-ms', String(achievedMs));
@@ -165,12 +173,12 @@ export function FieldOfVision() {
       }
 
       if (nextStreak % 2 === 0) {
-        setFlashMs((ms) => Math.max(140, ms - 40));
+        setFlashMs((ms) => Math.max(embedded ? 500 : 140, ms - 40));
       }
     } else {
       playSound('miss');
       setStreak(0);
-      setFlashMs((ms) => Math.min(620, ms + 50));
+      setFlashMs((ms) => Math.min(embedded ? 1000 : 620, ms + 50));
     }
   }
 
@@ -178,7 +186,7 @@ export function FieldOfVision() {
     <div className="rounded-[26px] border border-white/80 bg-white/92 p-5 text-ink shadow-card backdrop-blur-xl sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap gap-1.5">
-          {Object.entries(WORD_BANKS).map(([key, cfg]) => (
+          {!embedded && Object.entries(WORD_BANKS).map(([key, cfg]) => (
             <button
               key={key}
               type="button"
@@ -233,7 +241,7 @@ export function FieldOfVision() {
 
         {phase === 'focus' && (
           <div className="flex flex-col items-center justify-center">
-            <span className="flex h-5 w-5 animate-ping items-center justify-center rounded-full bg-brand-orange/60" />
+            <span className="flex h-5 w-5 animate-ping motion-reduce:animate-none items-center justify-center rounded-full bg-brand-orange/60" />
             <span className="-mt-5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-orange" />
             <p className="mt-4 text-xs font-extrabold uppercase tracking-[0.16em] text-ink/45">
               Смотри в центр…
@@ -255,7 +263,7 @@ export function FieldOfVision() {
               <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-ink/48">
                 Раунд {round} · Какое слово мелькнуло?
               </p>
-              {phase === 'choose' && (
+              {phase === 'choose' && !(embedded && replays >= 1) && (
                 <button
                   type="button"
                   onClick={replayFlash}
@@ -298,7 +306,7 @@ export function FieldOfVision() {
                 <p className="text-sm font-extrabold">
                   {picked === currentItem.word ? (
                     <span className="text-forest-700">
-                      Зорко! Слово «{currentItem.word}» прочитано за {flashMs} мс 🎉
+                      {embedded ? `Зорко! Это слово «${currentItem.word}» 🎉` : `Зорко! Слово «${currentItem.word}» прочитано за ${flashMs} мс 🎉`}
                     </span>
                   ) : (
                     <span className="text-brand-red">
@@ -309,6 +317,7 @@ export function FieldOfVision() {
                 <button
                   type="button"
                   onClick={() => startRound(tier, flashMs)}
+                  data-course-next=""
                   className="primary-btn min-h-[42px] px-5 py-2 text-sm"
                 >
                   Дальше →
@@ -321,7 +330,7 @@ export function FieldOfVision() {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-ink/56">
         <span>Очки: {score}</span>
-        <span>Упражнение учит узнавать слово целиком, без чтения по слогам.</span>
+        {!embedded && <span>Упражнение учит узнавать слово целиком, без чтения по слогам.</span>}
       </div>
     </div>
   );

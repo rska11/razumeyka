@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { FIVE_FORMULAS, resultForLesson, summarizeFormulaPractice } from '@/lib/mental-formulas.js';
+import { compareFormulaChecks, FIVE_FORMULAS, resultForLesson, summarizeFormulaPractice } from '@/lib/mental-formulas.js';
+import { rodOpsOf } from '@/data/mental-mission-builders.js';
 
 const RESULT_LABELS = {
   0: 'Разобрали объяснение',
@@ -12,9 +13,10 @@ const RESULT_LABELS = {
 function stepLabel(step) {
   switch (step.type) {
     case 'teach':
-      if (step.guideChain) return 'Попробовать две операции на абакусе';
+      if (step.guideChain) return step.columns === 2 ? 'Сделать ход сначала слева, затем справа' : 'Попробовать две операции на абакусе';
       return step.after != null ? 'Разобрать обмен бусин' : 'Разобрать объяснение';
     case 'solve':
+      if (step.mode === 'listen') return 'Записать результат диктанта';
       if (step.mode === 'stops') return 'Найти результат на каждой остановке';
       if (step.mode === 'repair') return 'Найти и исправить ошибку в цепочке';
       if (step.mode === 'imagine') return 'Посчитать со спрятанным абакусом';
@@ -31,11 +33,62 @@ function stepLabel(step) {
       if (step.recall) return 'Восстановить число по памяти';
       return step.cards.length > 1 ? 'Сложить числа с карточек' : 'Узнать число на карточке';
     case 'set': return step.delta == null ? 'Набрать число' : 'Передвинуть бусины';
-    case 'read': return 'Прочитать число на абакусе';
+    case 'read':
+      if (step.place) return step.place === 'tens' ? 'Назвать число десятков' : 'Назвать число единиц';
+      return 'Прочитать число на абакусе';
     case 'compare': return 'Сравнить числа';
     case 'missing': return 'Найти пропуск в ряду';
     default: return 'Разобрать объяснение';
   }
+}
+
+function FormulaCheckSummary({ lessons, reviews, onRepeat }) {
+  const { before, after, comparable, needed } = compareFormulaChecks(lessons, reviews);
+  const practice = lessons.find((lesson) => lesson.day === 16 && lesson.warmupSize);
+  const difference = after.firstTry - before.firstTry;
+  const showScore = (score) => score.complete ? `${score.firstTry} из ${score.total}` : 'Ожидаем оба урока';
+
+  return (
+    <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/75 p-4 sm:p-5">
+      <h4 className="font-display text-base font-extrabold text-ink">Контрольные примеры · было и стало</h4>
+      <p className="mt-1 text-sm leading-6 text-ink/70">В начале и в конце недели ребёнок решает одни и те же 16 примеров на обмен через пятёрку.</p>
+      <dl className="mt-3 grid grid-cols-2 gap-2">
+        {[[before, 'День 16 · было'], [after, 'День 20 · стало']].map(([score, label]) => (
+          <div key={label} className="rounded-xl border border-amber-200/80 bg-white px-3 py-2">
+            <dt className="text-xs font-bold text-ink/70">{label}</dt>
+            <dd className="mt-1 text-sm font-extrabold text-ink">{showScore(score)}</dd>
+            {score.complete && <small className="text-ink/60">с первой попытки</small>}
+          </div>
+        ))}
+      </dl>
+      {comparable && (
+        <p className="mt-3 text-sm font-bold text-ink">
+          {difference > 0 ? `Изменение: +${difference} к числу самостоятельных ответов.` :
+            difference < 0 ? `Изменение: −${Math.abs(difference)}. Можно вернуться к одному трудному обмену.` :
+              'Количество ответов с первой попытки одинаковое.'}
+        </p>
+      )}
+      {before.complete && after.complete && !comparable && (
+        <p className="mt-3 text-sm text-ink/75">Для сравнения по порядку повторите обе итоговые миссии после стартовых.</p>
+      )}
+      {needed.length > 0 && (
+        <div className="mt-3 text-sm text-ink/80">
+          <p>Стоит повторить: {needed.slice(0, 3).map((key) => FIVE_FORMULAS[key]).join(' · ')}.</p>
+          {practice && <button type="button" onClick={() => onRepeat(practice)}
+            className="mt-1 font-extrabold text-brand-blue underline underline-offset-4">Открыть подборку «Твои четыре хода»</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function stepFormulas(step) {
+  if (step.columns === 2) {
+    return [...new Set(rodOpsOf(step).filter(({ formula }) => formula).map(({ place, formula }) => (
+      `${place === 'tens' ? 'Десятки' : 'Единицы'}: ${FIVE_FORMULAS[formula]}`
+    )))].join(' · ');
+  }
+  return [...new Set(step.opTags)].filter((tag) => tag !== 'direct').map((tag) => FIVE_FORMULAS[tag.slice(2)]).join(' · ');
 }
 
 export function MentalParentReport({ days, week, availableWeeks, onWeekChange, reviews, doneSet, onRepeat }) {
@@ -81,6 +134,7 @@ export function MentalParentReport({ days, week, availableWeeks, onWeekChange, r
           <p className="mt-2 text-xs font-semibold leading-6 text-ink/65">В каждом уроке показан результат последнего прохождения.</p>
         </>
       )}
+      {week === 4 && <FormulaCheckSummary lessons={lessons} reviews={reviews} onRepeat={onRepeat} />}
       <div className="mt-5 rounded-2xl border border-violet-200 bg-violet-50/60 p-4 sm:p-5">
         <h4 className="font-display text-base font-extrabold text-ink">Формулы пятёрки</h4>
         <p className="mt-1 text-xs font-semibold leading-5 text-ink/70">Здесь считаются отдельные примеры на одну формулу. Теги в длинных цепочках показывают, какие ходы в них встретились.</p>
@@ -127,7 +181,7 @@ export function MentalParentReport({ days, week, availableWeeks, onWeekChange, r
                             <li key={index} className="flex flex-wrap justify-between gap-x-2 py-1">
                               <span>{index + 1}. {stepLabel(step)}
                                 {step.opTags?.some((tag) => tag !== 'direct') && (
-                                  <span className="block text-[11px] text-ink/60">{[...new Set(step.opTags)].filter((tag) => tag !== 'direct').map((tag) => FIVE_FORMULAS[tag.slice(2)]).join(' · ')}</span>
+                                  <span className="block text-[11px] text-ink/60">{stepFormulas(step)}</span>
                                 )}
                               </span>
                               <span className="font-extrabold text-brand-purple">{resultFor(lesson)[index] === '0' && step.type !== 'teach' ? 'Вне этой разминки' : RESULT_LABELS[resultFor(lesson)[index]]}</span>

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { mentalLessons, mentalLessonsByDay } from '../data/mental-lessons.js';
-import { classifyOp, mentalArithmeticChains, mentalStepFormat, opsOf } from '../data/mental-mission-builders.js';
+import { mentalLessons, mentalLessonsByDay, mentalMonthDaysDone } from '../data/mental-lessons.js';
+import { classifyOp, mentalArithmeticChains, mentalStepFormat, opsOf, rodOpsOf } from '../data/mental-mission-builders.js';
 import { firstPracticeMoves, FORMULA_START_DAY } from '../data/mental-week-practice.js';
-import { flashPaceFor, formulaProbeFor, resultForLesson, selectWarmup, signMentalSteps, summarizeFormulaPractice } from '../lib/mental-formulas.js';
-import { mergeMentalReviews } from '../lib/mental-reviews.js';
+import { compareFormulaChecks, FIVE_FORMULAS, flashPaceFor, formulaProbeFor, resultForLesson, selectWarmup, signMentalSteps, summarizeFormulaPractice } from '../lib/mental-formulas.js';
+import { firstMentalReviewKey, mergeMentalReviews } from '../lib/mental-reviews.js';
 
 const allowed = new Set(['teach', 'count', 'set', 'read', 'flash', 'solve', 'compare', 'missing']);
 const mental = new Set(['solve', 'checkpoint', 'reveal', 'imagine', 'stops', 'signed', 'sumFlash']);
@@ -21,63 +21,63 @@ const warmups = new Set();
 const firstFlashUse = new Map();
 const exercise = (step) => JSON.stringify([mentalStepFormat(step), step.show, step.after, step.guideChain, step.chain, step.otherChain,
   step.cards, step.view, step.delta, step.start, step.value, step.target, step.left, step.right, step.sequence, step.wrongAt, step.wrongValue, step.n, step.picture]);
-const digit = (value) => Number.isInteger(value) && value >= 0 && value <= 9;
+const digit = (value, max = 9) => Number.isInteger(value) && value >= 0 && value <= max;
 const formatsOf = (lesson) => [...new Set(lesson.steps.map(mentalStepFormat).filter(Boolean))].sort();
 const chainLength = (lesson) => Math.max(0, ...lesson.steps.map((step) => Math.max(
   step.chain && !step.missingAddend ? step.chain.length : 0,
   ...mentalArithmeticChains(step).map((chain) => chain.length),
 )));
 
-function runningTotal(chain, where) {
-  assert.ok(chain.length && digit(chain[0]), where);
+function runningTotal(chain, where, max) {
+  assert.ok(chain.length && digit(chain[0], max), where);
   return chain.reduce((total, number) => {
-    assert.ok(digit(total + number), where + ': subtotal outside 0–9');
+    assert.ok(digit(total + number, max), where + ': subtotal outside the lesson range');
     return total + number;
   }, 0);
 }
 
-function checkStep(step, where) {
+function checkStep(step, where, max) {
   assert.ok(allowed.has(step.type) && step.text, where);
   for (const key of ['show', 'after', 'start', 'target', 'value', 'left', 'right', 'answer']) {
-    if (step[key] != null) assert.ok(digit(step[key]), where + ': invalid ' + key);
+    if (step[key] != null) assert.ok(digit(step[key], max), where + ': invalid ' + key);
   }
   if (step.type === 'count') assert.ok(step.n >= 1 && step.n <= 10, where);
   if (step.type === 'flash') {
     if (step.mode === 'signed') {
       assert.ok(step.cards.length >= 2 && step.cards.slice(1).every((number) => Number.isInteger(number) && number !== 0), where);
-      runningTotal(step.cards, where);
+      runningTotal(step.cards, where, max);
     } else {
-      assert.ok(step.cards.length && step.cards.every(digit), where);
+      assert.ok(step.cards.length && step.cards.every((value) => digit(value, max)), where);
       if (step.mode === 'change') assert.equal(step.cards.length, 2, where);
-      else if (step.mode === 'transform') runningTotal([step.cards[0], step.delta], where);
-      else assert.ok(digit(step.cards.reduce((sum, value) => sum + value, 0)), where);
+      else if (step.mode === 'transform') runningTotal([step.cards[0], step.delta], where, max);
+      else assert.ok(digit(step.cards.reduce((sum, value) => sum + value, 0), max), where);
     }
     if (step.recall) assert.equal(step.cards.length, 1, where);
   }
   if (step.type === 'solve') {
-    const total = runningTotal(step.chain, where);
+    const total = runningTotal(step.chain, where, max);
     if (step.checkpoint || step.mode === 'stops') assert.ok(step.chain.length >= 3, where);
     if (step.mode === 'reveal') assert.ok(step.chain.length >= 4, where);
     if (step.missingAddend) assert.equal(total, 5, where);
-    if (step.mode === 'routes') runningTotal(step.otherChain, where);
+    if (step.mode === 'routes') runningTotal(step.otherChain, where, max);
     if (step.mode === 'repair') {
-      assert.ok(step.wrongAt >= 1 && step.wrongAt < step.chain.length && digit(step.wrongValue), where);
-      assert.notEqual(step.wrongValue, runningTotal(step.chain.slice(0, step.wrongAt + 1), where), where);
+      assert.ok(step.wrongAt >= 1 && step.wrongAt < step.chain.length && digit(step.wrongValue, max), where);
+      assert.notEqual(step.wrongValue, runningTotal(step.chain.slice(0, step.wrongAt + 1), where, max), where);
     }
   }
   if (step.after != null) assert.notEqual(classifyOp(step.show, step.after - step.show), 'direct', where);
   if (step.guideChain) {
     assert.equal(step.type, 'teach', where);
     assert.equal(step.guideChain[0], step.show, where);
-    runningTotal(step.guideChain, where);
+    runningTotal(step.guideChain, where, max);
   }
   if (step.start != null) {
-    assert.equal(step.target, runningTotal([step.start, step.delta], where), where);
+    assert.equal(step.target, runningTotal([step.start, step.delta], where, max), where);
     assert.notEqual(step.target, step.start, where);
   }
   if (step.type === 'missing') {
     assert.equal(step.sequence.filter((number) => number == null).length, 1, where);
-    assert.ok(step.sequence.filter((number) => number != null).every(digit), where);
+    assert.ok(step.sequence.filter((number) => number != null).every((value) => digit(value, max)), where);
   }
 }
 
@@ -236,17 +236,84 @@ for (const day of days) {
     }
     for (const [index, step] of steps.entries()) {
       const where = slug + ' step ' + (index + 1);
-      checkStep(step, where);
+      checkStep(step, where, lesson.columns === 2 ? 99 : 9);
       if (day.n >= 6) {
         assert.deepEqual(step.opTags, opsOf(step), where);
         if (!lesson.boss) assert.ok((step.chain?.length ?? 0) <= 5 && (step.otherChain?.length ?? 0) <= 5, where);
       }
     }
   }
-  if (day.n >= 6) checkPracticeDay(day);
+  if (day.n >= 6 && day.n <= 15) checkPracticeDay(day);
 }
-const practiceDays = days.filter(({ n }) => n >= 6);
+const practiceDays = days.filter(({ n }) => n >= 6 && n <= 15);
 checkMissionVariety(practiceDays);
+
+const lastWeek = days.filter(({ n }) => n >= 16);
+assert.deepEqual(lastWeek.map(({ n }) => n), [16, 17, 18, 19, 20]);
+const festival = mentalLessons.filter((lesson) => lesson.festival);
+assert.deepEqual(festival.map((lesson) => lesson.slug), ['ma-m1-d20-mission-10']);
+assert.equal(mentalMonthDaysDone(days, new Set(festival.map((lesson) => lesson.slug))), 0);
+const mainRoute = mentalLessons.filter((lesson) => lesson.day >= 1 && (lesson.day <= 5 || lesson.core));
+assert.equal(mentalMonthDaysDone(days, new Set(mainRoute.filter((lesson) => !lesson.festival).map((lesson) => lesson.slug))), 19);
+assert.equal(mentalMonthDaysDone(days, new Set(mainRoute.map((lesson) => lesson.slug))), 20);
+const lastWeekRows = lastWeek.map(({ n, lessons }) => {
+  const focus = lessons.filter((lesson) => lesson.core);
+  assert.equal(focus.length, 4);
+  const coreTasks = focus.reduce((sum, lesson) => sum + (lesson.warmupSize
+    ?? lesson.steps.filter((step) => step.type !== 'teach' || step.guideChain).length), 0);
+  assert.ok(coreTasks >= 15 && coreTasks <= 25, 'Day ' + n + ': core load');
+  const all = lessons.flatMap((lesson) => lesson.steps);
+  const steps = all.filter((step) => step.type !== 'teach');
+  const rods = all.filter((step) => step.columns === 2).flatMap(rodOpsOf);
+  assert.ok(rods.every(({ end }) => digit(end)), 'Day ' + n + ': no carry or borrowing between rods');
+  assert.ok(steps.length <= 50, 'Day ' + n + ': whole day load');
+  if (n === 17) {
+    assert.ok(lessons.every((lesson) => lesson.columns === 2));
+    assert.ok(steps.some(({ target }) => target === 40) && steps.some(({ target }) => target === 4));
+    assert.ok(steps.some(({ left, right }) => left === 47 && right === 74));
+    assert.deepEqual(new Set(steps.map((step) => step.place).filter(Boolean)), new Set(['tens', 'ones']));
+  }
+  if (n === 18) {
+    assert.ok(rods.length > 0 && rods.every(({ formula }) => !formula), 'Day 18: only direct moves');
+    assert.ok(steps.some(({ mode }) => mode === 'listen'), 'Day 18: practice dictation before final');
+  }
+  if (n === 19) {
+    const exchangePlaces = (order) => new Set(lessons[order - 1].steps.flatMap(rodOpsOf).filter(({ formula }) => formula).map(({ place }) => place));
+    assert.deepEqual(exchangePlaces(2), new Set(['ones']));
+    assert.deepEqual(exchangePlaces(3), new Set(['tens']));
+    assert.deepEqual(exchangePlaces(4), new Set(['tens', 'ones']));
+  }
+  if (n === 20) assert.ok(focus.some((lesson) => lesson.steps.every(({ mode }) => mode === 'listen')));
+  return { day: n, coreTasks, tasks: steps.length, numberMoves: all.flatMap(mentalArithmeticChains)
+    .reduce((sum, chain) => sum + chain.length - 1, 0), rodMoves: rods.length };
+});
+
+const checkLessons = lastWeek.flatMap(({ lessons }) => lessons.filter((lesson) => lesson.comparison));
+const [beforeA, beforeB, afterA, afterB] = checkLessons;
+assert.equal(checkLessons.length, 4);
+for (const [before, after] of [[beforeA, afterA], [beforeB, afterB]]) {
+  assert.equal(before.steps.length, 8);
+  assert.equal(before.reviewSignature, after.reviewSignature);
+  assert.deepEqual(before.steps, after.steps);
+  assert.deepEqual(new Set(before.steps.map(formulaProbeFor)), new Set(Object.keys(FIVE_FORMULAS)));
+  assert.ok(before.core && after.core && !before.boss && !after.boss);
+}
+const measured = (lesson, at, marks) => `${at}:${marks}:${lesson.reviewSignature}`;
+const beforeKey = firstMentalReviewKey(beforeA.slug);
+const baseline = {
+  [beforeKey]: measured(beforeA, 1770000000000, '21111111'),
+  [firstMentalReviewKey(beforeB.slug)]: measured(beforeB, 1770000001000, '21111111'),
+};
+const later = {
+  [beforeKey]: measured(beforeA, 1770000002000, '11111111'),
+  [afterA.slug]: measured(afterA, 1770000003000, '11111111'),
+  [afterB.slug]: measured(afterB, 1770000004000, '11111111'),
+};
+const compared = compareFormulaChecks(checkLessons, mergeMentalReviews(baseline, later));
+assert.equal(compared.comparable, true);
+assert.equal(compared.before.firstTry, 14);
+assert.equal(compared.after.firstTry, 16);
+assert.equal(compareFormulaChecks(checkLessons, { ...baseline, ...later, [afterA.slug]: measured(afterA, 1760000000000, '11111111') }).comparable, false);
 
 assert.deepEqual(days.find(({ n }) => n === 6)?.lessons[0]?.steps[0]?.guideChain, [2, 1, -2]);
 assert.equal(mentalLessons.filter((lesson) => lesson.free).length, 8);
@@ -280,4 +347,6 @@ for (const day of practiceDays) {
   console.log('\nДень ' + day.n);
   for (const lesson of day.lessons) console.log(lesson.order + '. ' + lesson.title + ' — ' + formatsOf(lesson).join(' + '));
 }
-console.log('Verified all 100 updated missions and their audio, with older lesson slugs intact.');
+console.log('\nНеделя 4 · Вторая спица');
+console.table(lastWeekRows);
+console.log('Verified all 150 paid missions in weeks 2–4 and their audio, with older lesson slugs intact.');

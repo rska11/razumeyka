@@ -58,11 +58,12 @@ function parseStoredItems(json: string | null | undefined): string[] {
   }
 }
 
-function sanitizeMeta(raw: unknown): Record<string, unknown> {
+function sanitizeMeta(raw: unknown, direction: DirectionSlug): Record<string, unknown> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   try {
     const s = JSON.stringify(raw);
-    if (s.length > MAX_META_LEN) return {};
+    const limit = direction === "mentalnaya-arifmetika" ? 16000 : MAX_META_LEN;
+    if (s.length > limit) return {};
     return JSON.parse(s) as Record<string, unknown>;
   } catch {
     return {};
@@ -93,7 +94,7 @@ export async function getDirectionProgress(
     path: DIRECTIONS[direction].path,
     completedItems: items,
     completedCount: items.length,
-    meta: row?.meta ? sanitizeMeta( safeJson(row.meta) ) : {},
+    meta: row?.meta ? sanitizeMeta(safeJson(row.meta), direction) : {},
     lastActivityAt: row?.lastActivityAt ?? null,
   };
 }
@@ -121,7 +122,7 @@ export async function getAllCourseProgress(
       path: DIRECTIONS[slug].path,
       completedItems: items,
       completedCount: items.length,
-      meta: r?.meta ? sanitizeMeta(safeJson(r.meta)) : {},
+      meta: r?.meta ? sanitizeMeta(safeJson(r.meta), slug) : {},
       lastActivityAt: r?.lastActivityAt ?? null,
     };
   }
@@ -141,14 +142,14 @@ export async function syncDirectionProgress(params: {
 }): Promise<{ completedItems: string[]; completedCount: number; newAchievements: string[] }> {
   const { userId, direction } = params;
   const incoming = sanitizeItems(params.completedItems);
-  const incomingMeta = sanitizeMeta(params.meta);
+  const incomingMeta = sanitizeMeta(params.meta, direction);
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const existing = await prisma.courseProgress.findUnique({
       where: { userId_direction: { userId, direction } },
     });
     const prevItems = parseStoredItems(existing?.completedItems);
     const merged = sanitizeItems([...prevItems, ...incoming]);
-    const prevMeta = existing?.meta ? sanitizeMeta(safeJson(existing.meta)) : {};
+    const prevMeta = existing?.meta ? sanitizeMeta(safeJson(existing.meta), direction) : {};
     const nextMeta = { ...prevMeta, ...incomingMeta };
     if (direction === "mentalnaya-arifmetika" && (prevMeta.mentalReviews || incomingMeta.mentalReviews)) {
       nextMeta.mentalReviews = mergeMentalReviews(prevMeta.mentalReviews, incomingMeta.mentalReviews);

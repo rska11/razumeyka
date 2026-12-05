@@ -36,6 +36,7 @@ function usage() {
 
 Опции:
   --slug <slug>       сгенерировать один урок или список через запятую
+  --clip <файл>       озвучить выбранные файлы, например intro.mp3,step-1.mp3
   --from-day <день>   сгенерировать уроки, начиная с указанного дня
   --jobs <число>      число одновременных запросов (по умолчанию 4)
   --force             перезаписать существующие mp3
@@ -55,6 +56,8 @@ function arg(name) {
 
 const slugArg = arg('--slug');
 const slugList = slugArg ? slugArg.split(',').map((s) => s.trim()).filter(Boolean) : [];
+const clipArg = arg('--clip');
+const clips = new Set(clipArg ? clipArg.split(',').map((value) => value.trim()) : []);
 const fromDay = Number(arg('--from-day') ?? 0);
 const jobs = Number(arg('--jobs') ?? 4);
 const force = process.argv.includes('--force');
@@ -68,6 +71,9 @@ if (process.argv.includes('--help')) {
 
 if (!Number.isInteger(fromDay) || fromDay < 0 || !Number.isInteger(jobs) || jobs < 1 || jobs > 8) {
   throw new Error('Укажите неотрицательный день и от 1 до 8 запросов (--jobs).');
+}
+if (process.argv.includes('--clip') && (!clips.size || [...clips].some((name) => !/^(?:intro|parent|step-[1-9]\d*)\.mp3$/.test(name)))) {
+  throw new Error('Укажите имена файлов, например --clip intro.mp3,step-1.mp3.');
 }
 
 function voiceText(text) {
@@ -150,6 +156,7 @@ for (const lesson of lessons) {
   if (!dryRun) await fs.mkdir(dir, { recursive: true });
 
   for (const item of lessonItems(lesson)) {
+    if (clips.size && !clips.has(item.name)) continue;
     const file = path.join(dir, item.name);
     if (!force && await exists(file)) {
       skipped += 1;

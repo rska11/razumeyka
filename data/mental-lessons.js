@@ -2,9 +2,10 @@ import { mentalWeekOneLessons } from './mental-week1-lessons.js';
 import { mentalWeekOneExpansion } from './mental-week1-expansion.js';
 import { mentalWeekTwoLessons, mentalWeekTwoScenes } from './mental-week-two.js';
 import { mentalWeekThreeLessons, mentalWeekThreeScenes } from './mental-week-three.js';
+import { mentalWeekFourLessons, mentalWeekFourScenes } from './mental-week-four.js';
 import { PRACTICE_PARENT_NOTES } from './mental-week-practice.js';
 
-export const mentalWorkshopScenes = { ...mentalWeekTwoScenes, ...mentalWeekThreeScenes };
+export const mentalWorkshopScenes = { ...mentalWeekTwoScenes, ...mentalWeekThreeScenes, ...mentalWeekFourScenes };
 
 // Самостоятельные уроки ментальной арифметики (self-study, как /risovanie).
 // Ребёнок считает на ИНТЕРАКТИВНОМ абакусе прямо на экране (настоящие счёты не нужны),
@@ -63,8 +64,8 @@ export const mentalWorkshopScenes = { ...mentalWeekTwoScenes, ...mentalWeekThree
 // Озвучка: у каждого шага может быть say (текст для диктора). mp3 кладутся в
 // public/audio/mental/{slug}/{intro|step-N|parent}.mp3 — конвенция та же, что у рисования.
 //
-// Числа: месяц 1 работает в пределах 0–9 (один разряд абакуса). Плеер сам определяет
-// число разрядов по максимальному числу шага — двузначные появятся в месяце 2.
+// Дни 1–16 работают с одной спицей. С дня 17 вводятся десятки и единицы.
+// В первом месяце вычисления на двух спицах выполняются без переноса и займа между ними.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const mentalIntro = {
@@ -161,11 +162,11 @@ export const mentalDays = [
   { n: 13, title: 'Длинные цепочки' },
   { n: 14, title: 'Скорость и точность' },
   { n: 15, title: 'Счёт в уме: закрепляем' },
-  { n: 16, title: 'Мини-соревнование с собой' },
-  { n: 17, title: 'Повторяем всё, что умеем' },
-  { n: 18, title: 'Марафон примеров' },
-  { n: 19, title: 'Готовимся к финалу' },
-  { n: 20, title: 'Финал месяца: я считаю в уме!' },
+  { n: 16, title: 'Проверка формул пятёрки' },
+  { n: 17, title: 'Десятки и единицы' },
+  { n: 18, title: 'Прямые ходы на двух спицах' },
+  { n: 19, title: 'Обмены на двух спицах' },
+  { n: 20, title: 'Диктант и итог месяца' },
 ];
 
 // Подсказки дня (блок над уроками): зачем этот день и что сказать родителю.
@@ -234,6 +235,26 @@ export const mentalDayGuides = {
     why: 'Сравнение двух маршрутов показывает, что разные последовательности действий могут иметь одинаковый результат.',
     parent: 'Запишите 4 + 2 рядом с 8 − 2. Пусть ребёнок объяснит, почему два разных примера приводят к шестёрке.',
   },
+  16: {
+    why: 'Две короткие проверки выявляют, какие обмены через пятёрку получаются самостоятельно. Затем можно повторить ходы, в которых ребёнок сомневался.',
+    parent: 'Попросите показать один трудный обмен на счётах и объяснить его движение пальцами. Сравнение с финалом появится в отчёте.',
+  },
+  17: {
+    why: 'Ребёнок связывает положение бусины с её разрядом и различает пустые десятки и пустые единицы.',
+    parent: 'Наберите 40 и 4. Попросите ребёнка показать пустую спицу в каждом числе.',
+  },
+  18: {
+    why: 'Прямые ходы учат менять десятки и единицы по очереди, удерживая промежуточный результат.',
+    parent: 'Спросите, сколько получится в 23 + 11 после изменения только десятков. Затем прибавьте единицу.',
+  },
+  19: {
+    why: 'Знакомый обмен через пятёрку переносится на каждую спицу. Ребёнок определяет, где он нужен.',
+    parent: 'В 14 + 1 обсудите, почему левая спица остаётся как была. В 32 + 23 сравните движения на обеих спицах.',
+  },
+  20: {
+    why: 'Вспышки и диктант проверяют удержание двузначного числа. Повторный срез показывает, как изменились знакомые обмены.',
+    parent: 'Откройте «Итог для родителей». Выберите один ход для повтора и один, который ребёнок уже может показать самостоятельно.',
+  },
   default: {
     why: 'Каждый день — маленький шаг: сначала руками на абакусе, потом в воображении. Спешить некуда, важна регулярность.',
     parent: 'Спросите, какой пример сегодня был самым хитрым, и попросите показать его на абакусе.',
@@ -242,8 +263,8 @@ export const mentalDayGuides = {
 
 // Роадмап месяцев (карта курса). Месяц 1 открыт, дальше — по мере готовности.
 export const mentalMonths = [
-  { n: 1, title: 'Месяц 1', status: 'Идёт сейчас', note: 'числа 0–9 на абакусе: набираем, читаем, первые примеры' },
-  { n: 2, title: 'Месяц 2', status: 'Скоро', note: 'десятки и числа до 99 — абакус в два разряда' },
+  { n: 1, title: 'Месяц 1', status: 'Идёт сейчас', note: 'одна и две спицы: состав числа, формулы пятёрки, счёт на слух' },
+  { n: 2, title: 'Месяц 2', status: 'Скоро', note: 'двузначные цепочки и подготовка к переходу через десяток' },
   { n: 3, title: 'Месяц 3', status: 'Скоро', note: 'формулы пятёрки: «маленькие помощники»' },
   { n: 4, title: 'Месяц 4', status: 'Скоро', note: 'формулы десятки: «друзья десятки»' },
   { n: 5, title: 'Месяц 5', status: 'Скоро', note: 'счёт в воображении — абакус больше не нужен' },
@@ -679,6 +700,7 @@ mentalLessons.push(...mentalWeekOneLessons);
 mentalLessons.push(...mentalWeekOneExpansion);
 mentalLessons.push(...mentalWeekTwoLessons);
 mentalLessons.push(...mentalWeekThreeLessons);
+mentalLessons.push(...mentalWeekFourLessons);
 
 export const publishedMentalDays = new Set(mentalLessons.filter((lesson) => lesson.day > 0).map((lesson) => lesson.day)).size;
 export const publishedMentalMissions = mentalLessons.filter((lesson) => lesson.day > 0).length;
@@ -717,6 +739,15 @@ export function mentalLessonsByDay() {
       title: mentalDays.find((d) => d.n === n)?.title ?? `День ${n}`,
       lessons: lessons.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     }));
+}
+
+export function mentalMonthDaysDone(days, done) {
+  return days.filter(({ n, lessons }) => {
+    if (n < 1 || n > 20) return false;
+    const core = lessons.filter((lesson) => lesson.core);
+    const route = core.length ? core : lessons;
+    return route.length > 0 && route.every((lesson) => done.has(lesson.slug));
+  }).length;
 }
 
 export const freeMentalLessons = mentalLessons.filter((l) => l.free);

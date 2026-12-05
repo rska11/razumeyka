@@ -64,8 +64,9 @@ function Bead({ cx, cy, active, color, onClick, label }) {
   );
 }
 
-export function Soroban({ value = 0, onChange, columns = 1, interactive = true, className = '' }) {
+export function Soroban({ value = 0, onChange, columns = 1, interactive = true, highlight, className = '' }) {
   const width = PAD * 2 + columns * COL_W;
+  const showPlaces = columns === 2;
   const maxValue = 10 ** columns - 1;
   const digits = digitsOf(Math.min(value, maxValue), columns);
 
@@ -77,7 +78,7 @@ export function Soroban({ value = 0, onChange, columns = 1, interactive = true, 
 
   return (
     <svg
-      viewBox={`0 0 ${width} ${H}`}
+      viewBox={`0 0 ${width} ${H + (showPlaces ? 20 : 0)}`}
       className={className}
       role={interactive ? 'group' : 'img'}
       aria-label={`Абакус, набрано число ${Math.min(value, maxValue)}`}
@@ -89,8 +90,12 @@ export function Soroban({ value = 0, onChange, columns = 1, interactive = true, 
         const cx = PAD + COL_W * col + COL_W / 2;
         const heavenOn = digit >= 5;
         const earth = digit % 5;
+        const place = col === 0 ? 'десятки' : 'единицы';
+        const columnLabel = (label) => showPlaces ? `${label}, ${place}` : label;
         return (
           <g key={col}>
+            {showPlaces && highlight === col && <rect x={cx - 29} y={8} width={58} height={H - 16} rx={12} fill="#dbeafe" />}
+            {showPlaces && <text x={cx} y={H + 14} textAnchor="middle" fontSize={11} fontWeight={700} fill="#334155" aria-hidden="true">{place}</text>}
             <line x1={cx} y1={12} x2={cx} y2={H - 12} stroke={FRAME} strokeWidth="3" />
 
             <Bead
@@ -98,7 +103,7 @@ export function Soroban({ value = 0, onChange, columns = 1, interactive = true, 
               cy={heavenOn ? HEAVEN_DOWN : HEAVEN_UP}
               active={heavenOn}
               color={HEAVEN_ON}
-              label={heavenOn ? 'Убрать пятёрку' : 'Набрать пятёрку'}
+              label={columnLabel(heavenOn ? 'Убрать пятёрку' : 'Набрать пятёрку')}
               onClick={interactive ? () => setDigit(col, heavenOn ? digit - 5 : digit + 5) : undefined}
             />
 
@@ -111,7 +116,7 @@ export function Soroban({ value = 0, onChange, columns = 1, interactive = true, 
                   cy={(active ? EARTH_UP : EARTH_DOWN) + j * EARTH_STEP}
                   active={active}
                   color={EARTH_ON}
-                  label={active ? `Опустить бусину ${j + 1}` : `Поднять бусину ${j + 1}`}
+                  label={columnLabel(active ? `Опустить бусину ${j + 1}` : `Поднять бусину ${j + 1}`)}
                   onClick={
                     interactive
                       ? () => setDigit(col, (heavenOn ? 5 : 0) + (active ? j : j + 1))

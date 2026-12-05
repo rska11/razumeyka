@@ -22,7 +22,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Soroban, columnsFor } from './Soroban.jsx';
 import { reachGoal } from '@/lib/metrika';
 import { mentalWorkshopScenes } from '@/data/mental-lessons.js';
-import { FIVE_FORMULAS, formulaForMove } from '@/lib/mental-formulas.js';
+import { FIVE_FORMULAS, formulaForMove, sorobanMoveParts } from '@/lib/mental-formulas.js';
 
 const FRAME_ANSWERS = ['Стало меньше', 'Без изменений', 'Стало больше'];
 const SIDE_ANSWERS = ['Справа', 'Равны', 'Слева'];
@@ -53,14 +53,21 @@ function explainChain([start, ...moves]) {
   const parts = moves.map((delta) => {
     const formula = FIVE_FORMULAS[formulaForMove(value, delta)];
     const description = `${value} ${signedLabel(delta)} = ${value + delta}.`;
+    const exchanges = value > 9 || value + delta > 9 ? sorobanMoveParts(value, delta)
+      .filter((part) => part.formula)
+      .map(({ place, formula: rodFormula }) => `${place === 'tens' ? 'Десятки' : 'Единицы'}: ${FIVE_FORMULAS[rodFormula]}.`) : [];
     value += delta;
-    return formula ? `${description} При обмене ${formula}.` : description;
+    return formula ? `${description} При обмене ${formula}.` : [description, ...exchanges].join(' ');
   });
   return parts.join(' ');
 }
 
 function answerFor(step) {
-  if (step.type === 'read') return step.value;
+  if (step.type === 'read') {
+    if (step.place === 'tens') return Math.floor(step.value / 10);
+    if (step.place === 'ones') return step.value % 10;
+    return step.value;
+  }
   if (step.type === 'flash') {
     if (step.mode === 'change') return FRAME_ANSWERS[Math.sign(step.cards[1] - step.cards[0]) + 1];
     if (step.mode === 'transform') return step.cards[0] + step.delta;
@@ -97,6 +104,7 @@ function makeOptions(step) {
 
 // Сколько разрядов абакуса нужно уроку (по самому большому числу в шагах).
 function lessonColumns(lesson) {
+  if (lesson.columns) return lesson.columns;
   let max = 9;
   for (const s of lesson.steps ?? []) {
     if (s.type === 'teach') max = Math.max(max, s.show ?? 0, s.after ?? 0);
@@ -119,6 +127,15 @@ function lessonColumns(lesson) {
 const INTERACTIVE_TYPES = new Set(['set', 'read', 'flash', 'solve', 'count', 'compare', 'missing']);
 
 function hintFor(step) {
+  if (step.mode === 'listen') return 'После каждой команды держи в памяти только новое число. Если нужно, прослушай пример ещё раз.';
+  if (step.columns === 2) {
+    if (step.type === 'read' || step.type === 'set' && step.delta == null) {
+      return 'Левая спица показывает десятки, правая — единицы. Пустая спица означает ноль в своём разряде.';
+    }
+    if (step.type === 'set') return 'Проверь, какой разряд меняется. Если меняются оба, начни с десятков слева.';
+    if (step.type === 'compare') return 'Сначала сравни десятки. Если десятков поровну, сравни единицы.';
+    if (step.type === 'flash' && step.recall) return 'Запомни по отдельности цифру десятков и цифру единиц. Заметь, если одна спица пуста.';
+  }
   switch (step.type) {
     case 'set':
       if (step.delta != null) return 'Если нижних бусин не хватает, используй верхнюю пятёрку и поменяй оставшиеся единицы. При вычитании может понадобиться разменять пятёрку.';
@@ -152,7 +169,7 @@ function hintFor(step) {
 
 function nextHintFor(step) {
   if (step.type === 'solve') {
-    if (['repair', 'stops', 'routes', 'reveal'].includes(step.mode)) return null;
+    if (['repair', 'stops', 'routes', 'reveal', 'listen'].includes(step.mode)) return null;
     const [start, delta] = step.chain;
     if (step.missingAddend) return { value: start, text: 'Представь, что верхняя пятёрка уже набрана. Сколько единиц отделяют от неё исходное число?' };
     const followUp = step.checkpoint ? 'Здесь и остановись.' : step.chain.length > 2 ? 'Затем переходи к следующему знаку.' : 'Посмотри, какое число получилось.';
@@ -160,6 +177,13 @@ function nextHintFor(step) {
   }
   if (step.type === 'set' && step.delta != null) {
     const { start, delta, target } = step;
+    if (step.columns === 2) {
+      const parts = sorobanMoveParts(start, delta);
+      return { text: parts.map((part) => {
+        const place = part.place === 'tens' ? 'Десятки' : 'Единицы';
+        return `${place}: ${part.formula ? FIVE_FORMULAS[part.formula] : 'сделай ход ' + signedLabel(part.delta)}.`;
+      }).join(' ') };
+    }
     const units = Math.abs(delta);
     if (start < 5 && target >= 5 && units < 5) return { text: `Прибавь верхнюю пятёрку и убери ${5 - units} нижние единицы.` };
     if (start >= 5 && target < 5 && units < 5) return { text: `Убери верхнюю пятёрку и прибавь ${5 - units} нижние единицы.` };
@@ -356,7 +380,8 @@ function GuidedAbacus({ chain, columns, onSolved }) {
         <p className={`mt-1 font-display text-lg font-extrabold ${complete ? 'text-brand-green' : 'text-ink'}`}>{instruction}</p>
       </div>
       <div className="rounded-[24px] bg-sky-50 px-8 py-3">
-        <Soroban value={value} onChange={moveBeads} interactive={!complete} columns={columns} className="h-40 w-auto sm:h-48" />
+        <Soroban value={value} onChange={moveBeads} interactive={!complete} columns={columns}
+          highlight={complete ? undefined : Math.abs(chain[position]) >= 10 ? 0 : 1} className="h-40 w-auto sm:h-48" />
       </div>
       <div className="flex items-center gap-3">
         <p className="text-sm font-bold text-ink/70">Сейчас на абакусе {value}</p>
@@ -449,10 +474,14 @@ function SetStep({ step, columns, onSolved }) {
 
 function ReadStep({ step, columns, onSolved, onRetry }) {
   const options = useMemo(() => makeOptions(step), [step]);
+  const place = step.place === 'tens' ? 0 : step.place === 'ones' ? 1 : undefined;
+  const explanation = place != null
+    ? `Слева ${Math.floor(step.value / 10)} десят. Справа ${step.value % 10} ед.`
+    : columns === 1 ? abacusExplanation(step.value) : undefined;
   return (
     <div className="flex flex-1 flex-col items-center justify-center">
-      <Soroban value={step.value} columns={columns} interactive={false} className="h-[200px] w-auto sm:h-[240px]" />
-      <AnswerButtons options={options} answer={step.value} explanation={columns === 1 ? abacusExplanation(step.value) : undefined} onCorrect={onSolved} onRetry={onRetry} />
+      <Soroban value={step.value} columns={columns} interactive={false} highlight={place} className="h-[200px] w-auto sm:h-[240px]" />
+      <AnswerButtons options={options} answer={answerFor(step)} explanation={explanation} onCorrect={onSolved} onRetry={onRetry} />
     </div>
   );
 }
@@ -751,8 +780,74 @@ function SolveStep({ step, columns, onSolved, onRetry }) {
   );
 }
 
+function DictationStep({ step, play, onSolved, onRetry }) {
+  const [status, setStatus] = useState('ready');
+  const [heard, setHeard] = useState(false);
+  const [transcript, setTranscript] = useState(false);
+  const [finished, setFinished] = useState(false);
+
+  function listenAgain() {
+    if (heard) onRetry('replay');
+    setStatus('playing');
+    play(
+      () => { setHeard(true); setStatus('ready'); },
+      () => setStatus('unavailable'),
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3">
+      <div className="w-full max-w-[260px] rounded-[22px] border border-violet-200 bg-violet-50 px-4 py-4 text-center">
+        <span className="block text-3xl" aria-hidden="true">🎧</span>
+        <button type="button" onClick={listenAgain} disabled={status === 'playing' || finished}
+          className="primary-btn mt-2 w-full disabled:opacity-60">
+          {status === 'playing' ? 'Звучит пример…' : heard ? 'Послушать ещё раз' : 'Послушать пример'}
+        </button>
+        {status === 'unavailable' && <p role="status" className="mt-2 text-sm text-violet-950">Запись не загрузилась. Можно открыть числа текстом.</p>}
+        {!transcript && !finished && <button type="button" disabled={status === 'playing'} onClick={() => setTranscript(true)}
+          className="mt-2 text-sm font-bold text-violet-900 underline underline-offset-2 disabled:opacity-60">Показать числа текстом</button>}
+        {transcript && <p className="mt-2 font-display text-lg font-bold">{chainLabel(step.chain)}</p>}
+      </div>
+      {(heard || transcript) && <NumberPad answer={chainSum(step.chain)} explanation={explainChain(step.chain)}
+        label="Твой итог" onCorrect={(first, assisted) => {
+          setFinished(true);
+          onSolved(first, assisted || transcript);
+        }} onRetry={onRetry} />}
+    </div>
+  );
+}
+
+const FESTIVAL_COLORS = ['#ffda8c', '#a8dfd0', '#e9b4ff', '#faf3d2'];
+
+function MonthFestival({ monthComplete, monthProgress }) {
+  return (
+    <div className="mental-month-festival">
+      <div className="mental-month-festival-lights" aria-hidden="true" />
+      <div className="mental-month-festival-confetti" aria-hidden="true">
+        {Array.from({ length: 16 }, (_, index) => (
+          <span key={index} style={{
+            '--x': `${6 + index * 5.8}%`,
+            '--delay': `${index % 5 * 85}ms`,
+            '--spin': `${index % 2 ? 125 : -95}deg`,
+            '--color': FESTIVAL_COLORS[index % FESTIVAL_COLORS.length],
+          }} />
+        ))}
+      </div>
+      <div className="mental-month-festival-text">
+        <h3 className="font-display text-2xl font-extrabold" aria-live="polite">
+          {monthComplete ? 'Первый месяц пройден!' : 'Финальная миссия пройдена!'}
+        </h3>
+        <p className="mt-2 text-sm font-semibold">
+          {monthComplete ? 'Ты прошёл путь от первых бусин до счёта на двух спицах.' :
+            `Основной маршрут месяца · ${monthProgress.done} из ${monthProgress.total} дней`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // ——— Плеер ———
-export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onRepeat, onSeeReport, onClose, paceFactor = 1, showUpgrade = false }) {
+export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onRepeat, onSeeReport, onClose, monthProgress, paceFactor = 1, showUpgrade = false }) {
   const steps = lesson.steps ?? [];
   const total = steps.length;
   const columns = useMemo(() => lessonColumns(lesson), [lesson]);
@@ -766,6 +861,9 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
   const voiceOnRef = useRef(false);
   const retriedSteps = useRef(new Set());
   const [hearts, setHearts] = useState(3);
+  const monthComplete = Boolean(monthProgress && monthProgress.done === monthProgress.total);
+  const monthWasComplete = useRef(monthComplete);
+  const showFestival = lesson.festival || monthComplete && !monthWasComplete.current;
   const hasReview = lesson.day >= 6;
 
   const starTotal = steps.filter((s) => INTERACTIVE_TYPES.has(s.type)).length;
@@ -778,13 +876,18 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
   }, [voiceOn]);
 
   function stopVoice() {
-    audioRef.current?.pause();
+    const audio = audioRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+    }
     audioRef.current = null;
   }
 
   // Озвучка только готовым mp3 (Yandex SpeechKit), как в рисовании:
   // нет файла — тишина, браузерный робо-голос не используем.
-  function speak(kind, index = step, onEnd) {
+  function speak(kind, index = step, onEnd, onError) {
     const text =
       kind === 'intro'
         ? lesson.intro
@@ -802,7 +905,8 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
     const audio = new Audio(src);
     audioRef.current = audio;
     if (onEnd) audio.onended = onEnd;
-    audio.play().catch(() => {});
+    if (onError) audio.onerror = onError;
+    audio.play().catch(() => onError?.());
   }
 
   // Урок открыт — голос идёт автоматом: интро урока, затем первый шаг.
@@ -811,8 +915,9 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
     const timer = setTimeout(() => {
       setVoiceOn(true);
       voiceOnRef.current = true;
+      if (audioRef.current) return;
       speak('intro', 0, () => {
-        if (voiceOnRef.current) speak('step', 0);
+        if (voiceOnRef.current && steps[0]?.mode !== 'listen') speak('step', 0);
       });
     }, 80);
 
@@ -826,7 +931,7 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
   function goTo(index) {
     stopVoice();
     setStep(index);
-    if (voiceOnRef.current) speak('step', index);
+    if (voiceOnRef.current && steps[index]?.mode !== 'listen') speak('step', index);
   }
 
   function markRetry(reason) {
@@ -867,7 +972,7 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
   const hint = hasReview && current ? hintFor(current) : null;
   const nextHint = hint && nextHintFor(current);
   const dayFinish = lesson.order === 10 && mentalWorkshopScenes[lesson.day]?.finish;
-  const solveViews = { imagine: ImagineStep, repair: ChainWorkshop, stops: ChainWorkshop, reveal: RevealMovesStep, routes: CompareRoutesStep };
+  const solveViews = { imagine: ImagineStep, repair: ChainWorkshop, stops: ChainWorkshop, reveal: RevealMovesStep, routes: CompareRoutesStep, listen: DictationStep };
   const SolveView = solveViews[current?.mode] ?? SolveStep;
 
   return (
@@ -896,7 +1001,7 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
           {!done && (
             <>
               <div className="mb-2 flex items-center justify-center gap-2">
-                <button
+                {current?.mode !== 'listen' && <button
                   onClick={toggleVoice}
                   aria-pressed={voiceOn}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition ${
@@ -904,8 +1009,8 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
                   }`}
                 >
                   {voiceOn ? '🔊 Голос включён' : '🔇 Озвучить'}
-                </button>
-                {hasReview && voiceOn && (
+                </button>}
+                {hasReview && voiceOn && current?.mode !== 'listen' && (
                   <button type="button" onClick={() => speak('step', step)} className="rounded-full border border-ink/12 px-3 py-1.5 text-xs font-extrabold text-ink/66 hover:bg-ink/5">Повторить аудио</button>
                 )}
                 <span className="rounded-full bg-cream/80 px-3.5 py-1.5 text-xs font-extrabold text-ink/50">
@@ -936,7 +1041,8 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
                 <FlashStep key={step} step={current} columns={columns} paceFactor={paceFactor} onSolved={markPassed} onRetry={markRetry} />
               )}
               {current?.type === 'solve' && (
-                <SolveView key={step} step={current} columns={columns} onSolved={markPassed} onRetry={markRetry} />
+                <SolveView key={step} step={current} columns={columns} onSolved={markPassed} onRetry={markRetry}
+                  play={(onEnd, onError) => speak('step', step, onEnd, onError)} />
               )}
               {current?.type === 'count' && (
                 <CountStep key={step} step={current} onSolved={markPassed} onRetry={markRetry} />
@@ -989,22 +1095,38 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
 
           {done && (
             <div className="animate-softPop text-center">
-              <div className="text-6xl">🌟</div>
-              <p className="mt-3 font-display text-2xl font-extrabold text-ink">Готово! Молодец</p>
+              {showFestival ? <MonthFestival monthComplete={monthComplete} monthProgress={monthProgress} /> : (
+                <>
+                  <div className="text-6xl">🌟</div>
+                  <p className="mt-3 font-display text-2xl font-extrabold text-ink">Готово! Молодец</p>
+                </>
+              )}
+              {showFestival && (
+                <button type="button" onClick={() => onSeeReport(4)} className="primary-btn mt-4 w-full">
+                  Итог для родителей <span aria-hidden="true">→</span>
+                </button>
+              )}
               {starTotal > 0 && (
                 <p className="mt-2 text-sm font-extrabold text-ink/55">
                   Собрано звёзд: {stars} из {starTotal}
                   {stars === starTotal ? (hasReview ? ' — отличный результат! 🏆' : ' — все с первой попытки! 🏆') : ''}
                 </p>
               )}
-              {dayFinish && <p className="mt-3 text-sm font-semibold leading-6 text-ink/75">{dayFinish}</p>}
+              {!showFestival && dayFinish && <p className="mt-3 text-sm font-semibold leading-6 text-ink/75">{dayFinish}</p>}
 
-              <div className="mt-4 rounded-2xl bg-brand-green/10 px-5 py-4 text-left">
-                <p className="text-sm font-extrabold text-brand-green">Покажи родителю 💚</p>
-                <p className="mt-1 text-sm font-semibold leading-6 text-ink/70">{lesson.parentNote}</p>
-              </div>
+              {showFestival ? (
+                <details className="mt-4 rounded-2xl bg-brand-green/10 px-4 py-3 text-left">
+                  <summary className="cursor-pointer text-sm font-extrabold text-brand-green">Как продолжить дома</summary>
+                  <p className="mt-2 text-sm font-semibold leading-6 text-ink/70">{lesson.parentNote}</p>
+                </details>
+              ) : (
+                <div className="mt-4 rounded-2xl bg-brand-green/10 px-5 py-4 text-left">
+                  <p className="text-sm font-extrabold text-brand-green">Покажи родителю 💚</p>
+                  <p className="mt-1 text-sm font-semibold leading-6 text-ink/70">{lesson.parentNote}</p>
+                </div>
+              )}
 
-              {nextLesson ? (
+              {!showFestival && (nextLesson ? (
                 <button onClick={onNext} className="primary-btn mt-5 w-full">
                   Следующий урок: {nextLesson.title} →
                 </button>
@@ -1027,11 +1149,11 @@ export function MentalLessonPlayer({ lesson, nextLesson, onComplete, onNext, onR
                 <p className="mt-5 text-sm font-semibold text-ink/54">{lesson.reviewSignature && !lesson.core
                   ? 'Бонус пройден. На карте можно продолжить основной маршрут или выбрать другую практику.'
                   : 'Это последний доступный урок. Можно вернуться к карте и повторить любую миссию.'}</p>
-              )}
-              {hasReview && (
+              ))}
+              {(hasReview || showFestival) && (
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <button type="button" onClick={onRepeat} className="rounded-xl border border-brand-blue/25 px-3 py-2 text-sm font-extrabold text-brand-blue hover:bg-brand-blue/5">Повторить урок</button>
-                  <button type="button" onClick={onSeeReport} className="rounded-xl border border-brand-blue/25 px-3 py-2 text-sm font-extrabold text-brand-blue hover:bg-brand-blue/5">Итог для родителей</button>
+                  {!showFestival && <button type="button" onClick={() => onSeeReport()} className="rounded-xl border border-brand-blue/25 px-3 py-2 text-sm font-extrabold text-brand-blue hover:bg-brand-blue/5">Итог для родителей</button>}
                 </div>
               )}
               <button onClick={onClose} className="mt-3 w-full text-sm font-extrabold text-ink/50 transition hover:text-ink">

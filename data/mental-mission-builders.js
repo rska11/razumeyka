@@ -1,4 +1,4 @@
-import { formulaForMove } from '../lib/mental-formulas.js';
+import { formulaForMove, sorobanMoveParts } from '../lib/mental-formulas.js';
 
 export function classifyOp(value, delta) {
   const formula = formulaForMove(value, delta);
@@ -16,12 +16,24 @@ export function mentalArithmeticChains(step) {
 }
 
 export function opsOf(step) {
+  if (step.columns === 2) return rodOpsOf(step).map(({ formula }) => formula ? 'f5' + formula : 'direct');
   return mentalArithmeticChains(step).flatMap(([start, ...deltas]) => {
     let value = start;
     return deltas.map((delta) => {
       const tag = classifyOp(value, delta);
       value += delta;
       return tag;
+    });
+  });
+}
+
+export function rodOpsOf(step) {
+  return mentalArithmeticChains(step).flatMap(([start, ...deltas]) => {
+    let value = start;
+    return deltas.flatMap((delta) => {
+      const parts = sorobanMoveParts(value, delta);
+      value += delta;
+      return parts;
     });
   });
 }
@@ -78,6 +90,14 @@ export function move(text, ...moves) {
 
 export function solve(...chains) {
   return chains.map((chain) => ({ type: 'solve', chain, text: 'Представь бусины и посчитай в уме.', say: `Посчитай в уме. ${chainSpeech(chain)}` }));
+}
+
+export function listen(...chains) {
+  return chains.map((chain) => ({
+    type: 'solve', mode: 'listen', chain,
+    text: 'Послушай числа и знаки. Удержи итог и запиши ответ.',
+    say: chainSpeech(chain),
+  }));
 }
 
 export function abacus(...chains) {

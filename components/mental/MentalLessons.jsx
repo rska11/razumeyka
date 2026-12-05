@@ -13,10 +13,11 @@ import {
   mentalDayGuides,
   mentalDays,
   mentalLessonsByDay,
+  mentalMonthDaysDone,
   mentalMonths,
   mentalWorkshopScenes,
 } from '@/data/mental-lessons.js';
-import { mergeMentalReviews } from '@/lib/mental-reviews.js';
+import { firstMentalReviewKey, mergeMentalReviews } from '@/lib/mental-reviews.js';
 import { flashPaceFor, selectWarmup, summarizeFormulaPractice } from '@/lib/mental-formulas.js';
 import { MentalLessonPlayer } from './MentalLessonPlayer.jsx';
 import { MentalParentReport } from './MentalParentReport.jsx';
@@ -29,10 +30,11 @@ const STORAGE_BAND = 'razumeyka_mental_band';
 const STORAGE_REVIEWS = 'razumeyka_mental_reviews';
 const MONTH_DAYS = 20;
 const DAYS_PER_WEEK = 5;
-const WEEK_TITLES = ['Первые шаги с абакусом', 'Цепочки и друзья пятёрки', 'Абакус в воображении', 'Скорость, точность и финал'];
+const WEEK_TITLES = ['Первые шаги с абакусом', 'Цепочки и друзья пятёрки', 'Абакус в воображении', 'Вторая спица'];
 const WORKSHOP_HEADERS = {
   2: { file: 'week-two-workshops.webp', intro: 'Начнём с поезда, заглянем в фотолабораторию и в финале попробуем считать со спрятанным абакусом.' },
   3: { file: 'week-three-workshops.webp', intro: 'Картинка постепенно уступает место мысленному образу. Пройди путь от одного движения на исчезнувших счётах до сравнения длинных цепочек.' },
+  4: { file: 'week-four-workshops.webp', intro: 'Загляни в город с двумя улицами. Прочитай десятки и единицы, посчитай на слух и сравни свои ответы с началом недели.' },
 };
 
 function saveProgress(doneKey, reviewKey, { done, reviews }) {
@@ -280,15 +282,19 @@ export function MentalLessons({ hasSubscription = false, progressOwner }) {
   function markDone(slug, result, signature) {
     reachGoal('mental_lesson_complete', { lesson: slug, age_band: band });
     const current = progressRef.current;
+    const review = result ? `${Date.now()}:${result}${signature ? `:${signature}` : ''}` : '';
+    const updates = { [slug]: review };
+    if (active?.slug === slug && active.comparison?.phase === 'before') updates[firstMentalReviewKey(slug)] = review;
     const next = {
       done: new Set([...current.done, slug]),
-      reviews: result ? mergeMentalReviews(current.reviews, { [slug]: `${Date.now()}:${result}${signature ? `:${signature}` : ''}` }) : current.reviews,
+      reviews: review ? mergeMentalReviews(current.reviews, updates) : current.reviews,
     };
     updateProgress(next);
     syncProgress(next, band);
   }
 
   const days = useMemo(() => mentalLessonsByDay(), []);
+  const monthDaysDone = useMemo(() => mentalMonthDaysDone(days, doneSet), [days, doneSet]);
   const daysByN = useMemo(() => new Map(days.map((d) => [d.n, d])), [days]);
   const weeks = WEEK_TITLES.map((title, index) => ({
     week: index + 1, title, days: days.filter((day) => day.n > index * DAYS_PER_WEEK && day.n <= (index + 1) * DAYS_PER_WEEK),
@@ -338,7 +344,9 @@ export function MentalLessons({ hasSubscription = false, progressOwner }) {
 
   function openLesson(lesson) {
     reachGoal('mental_lesson_start', { lesson: lesson.slug, age_band: band, free: freeSlugs.has(lesson.slug) });
-    setActive(selectWarmup(lesson, formulaProgress));
+    const recent = lesson.day === 16 && lesson.warmupSize
+      ? summarizeFormulaPractice(daysByN.get(16).lessons.filter((item) => item.comparison), reviews) : {};
+    setActive(selectWarmup(lesson, { ...formulaProgress, ...recent }));
   }
 
   return (
@@ -474,7 +482,8 @@ export function MentalLessons({ hasSubscription = false, progressOwner }) {
           paceFactor={activeBand.paceFactor * (active.reviewSignature ? flashPace : 1)}
           onComplete={markDone}
           onRepeat={() => setLessonRun((run) => run + 1)}
-          onSeeReport={() => openWeekReport(Math.ceil(active.day / DAYS_PER_WEEK))}
+          monthProgress={{ done: monthDaysDone, total: MONTH_DAYS }}
+          onSeeReport={(week = Math.ceil(active.day / DAYS_PER_WEEK)) => openWeekReport(week)}
           onNext={() => { const next = nextAfter(active); if (next) openLesson(next); }}
           onClose={() => setActive(null)}
           showUpgrade={!hasSubscription && !nextAfter(active)}

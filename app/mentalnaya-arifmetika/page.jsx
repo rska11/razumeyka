@@ -159,7 +159,7 @@ export default async function MentalArithmeticPage() {
               {[
                 [publishedMentalMissions, 'игровых миссий', 'доступно сейчас', 'from-[#236BFF] to-[#45A9F4]'],
                 [publishedMentalTasks, 'интерактивных заданий', 'двигать, считать, запоминать', 'from-[#7B59E8] to-[#B366E7]'],
-                [publishedMentalDays, 'учебных дней', 'три недели занятий', 'from-[#E6942A] to-[#F4BE4B]'],
+                [publishedMentalDays, 'учебных дней', 'четыре недели занятий', 'from-[#E6942A] to-[#F4BE4B]'],
                 ['8', 'уроков бесплатно', 'и 3 миссии без карты', 'from-[#11A77B] to-[#42C9A3]'],
               ].map(([value, label, note, tone]) => (
                 <article key={label} className={`relative overflow-hidden rounded-[24px] bg-gradient-to-br ${tone} p-5 shadow-[0_22px_55px_rgba(0,0,0,.18)] sm:p-6`}>
@@ -296,7 +296,7 @@ export default async function MentalArithmeticPage() {
             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div className="max-w-4xl">
                 <h2 className="font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.05em] sm:text-6xl">Карта уроков ментальной арифметики</h2>
-                <p className="mt-5 max-w-3xl text-base font-semibold leading-7 text-ink/56">Уже доступны три недели. От первых движений на абакусе ребёнок переходит к счёту в уме, длинным цепочкам и сравнению разных способов решения. Четвёртая неделя готовится.</p>
+                <p className="mt-5 max-w-3xl text-base font-semibold leading-7 text-ink/56">Четыре недели, в которых ребёнок шаг за шагом переходит от первых движений на абакусе к вычислениям в уме, работе с десятками и диктанту на слух.</p>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[[publishedMentalDays, 'дней'], [publishedMentalMissions, 'миссий'], [publishedMentalTasks, 'заданий']].map(([value, label]) => (
@@ -372,7 +372,7 @@ export default async function MentalArithmeticPage() {
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#75E5C1]">30 дней доступа</span>
                   <h2 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.05em] sm:text-6xl">Доступ к урокам и тренажёрам</h2>
-                  <p className="mt-5 max-w-2xl text-base font-semibold leading-7 text-white/62">Включены первые три недели и подготовительная «Ступень 0». Четвёртая неделя сейчас готовится.</p>
+                  <p className="mt-5 max-w-2xl text-base font-semibold leading-7 text-white/62">Включены четыре недели первого месяца, подготовительная «Ступень 0» и итог для родителей.</p>
                   <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                     {mentalSubscription.perks.map((perk) => (
                       <li key={perk} className="flex items-start gap-3 rounded-[18px] border border-white/9 bg-white/[0.06] px-4 py-3.5 text-sm font-semibold leading-6 text-white/74">

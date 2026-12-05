@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { mentalLessons, mentalLessonsByDay, mentalMonthDaysDone } from '../data/mental-lessons.js';
 import { classifyOp, mentalArithmeticChains, mentalStepFormat, opsOf, rodOpsOf } from '../data/mental-mission-builders.js';
-import { firstPracticeMoves, FORMULA_START_DAY } from '../data/mental-week-practice.js';
+import { chainCancels, chainZeros, firstPracticeMoves, FORMULA_START_DAY } from '../data/mental-week-practice.js';
 import { compareFormulaChecks, FIVE_FORMULAS, flashPaceFor, formulaProbeFor, resultForLesson, selectWarmup, signMentalSteps, summarizeFormulaPractice } from '../lib/mental-formulas.js';
 import { firstMentalReviewKey, mergeMentalReviews } from '../lib/mental-reviews.js';
 
@@ -17,6 +17,7 @@ const dailyThemes = new Map([
 const requiredFormats = new Map([[7, 'makeFive'], [8, 'recall'], [9, 'repair'], [13, 'repair'], [14, 'tempo']]);
 const slugs = new Set();
 const rows = [];
+const qualityRows = [];
 const warmups = new Set();
 const firstFlashUse = new Map();
 const exercise = (step) => JSON.stringify([mentalStepFormat(step), step.show, step.after, step.guideChain, step.chain, step.otherChain,
@@ -90,18 +91,62 @@ function checkAudio(lesson) {
   }
 }
 
-function checkPracticeDay(day) {
+function checkDayQuality(day) {
   const where = 'Day ' + day.n;
   const steps = day.lessons.flatMap((lesson) => lesson.steps);
   const formats = steps.map(mentalStepFormat).filter(Boolean);
-  const counts = {};
   let longest = 0, streak = 0, previous;
   for (const format of formats) {
-    counts[format] = (counts[format] ?? 0) + 1;
     streak = previous === format ? streak + 1 : 1;
     longest = Math.max(longest, streak);
     previous = format;
   }
+  const singleFormatMissions = day.lessons.filter((lesson) => formatsOf(lesson).length === 1).length;
+  const firstMoves = new Map();
+  for (const [start, delta] of steps.flatMap(firstPracticeMoves)) {
+    const move = [start, delta].join(',');
+    firstMoves.set(move, (firstMoves.get(move) ?? 0) + 1);
+    assert.ok(firstMoves.get(move) <= 2, where + ': repeated first move ' + move);
+  }
+  const maxFirstMove = Math.max(0, ...firstMoves.values());
+  const operations = steps.flatMap(opsOf);
+  const share = operations.length ? operations.filter((tag) => tag !== 'direct').length / operations.length : 0;
+  const chains = steps.flatMap(mentalArithmeticChains);
+  const cancellations = chains.reduce((sum, chain) => sum + chainCancels(chain), 0);
+  const zeroResults = chains.reduce((sum, chain) => sum + chainZeros(chain), 0);
+  const sumFlashes = steps.filter((step) => mentalStepFormat(step) === 'sumFlash');
+  assert.ok(longest <= 5, where + ': longest run ' + longest);
+  assert.ok(singleFormatMissions <= 4, where + ': single-format missions ' + singleFormatMissions);
+  assert.ok(cancellations <= 3 && zeroResults <= 4, where + ': too many returns or zero results');
+  assert.ok(sumFlashes.every((step) => !step.cards.includes(0)), where + ': zero card in sum');
+  if (day.n >= 9 && (day.n <= 15 || sumFlashes.length > 0)) {
+    assert.ok(sumFlashes.some((step) => opsOf(step).some((tag) => tag !== 'direct')), where + ': no sum flash with a complement');
+  }
+  if (day.n >= 7) {
+    assert.ok(steps.filter((step) => step.checkpoint).every((step) => opsOf(step)[0] !== 'direct'),
+      where + ': first move needs a complement');
+  }
+  if (day.n >= 11 && day.n <= 15) {
+    assert.ok(share >= .25, where + ': complement share');
+    assert.ok(sumFlashes.every((step) => step.cards.length >= 3), where + ': short sum flash');
+  }
+  if (day.n >= 13 && day.n <= 15) {
+    const fiveNumbers = day.lessons.filter((lesson) => !lesson.boss)
+      .flatMap((lesson) => lesson.steps)
+      .flatMap(mentalArithmeticChains).filter((chain) => chain.length === 5).length;
+    assert.ok(fiveNumbers >= 4, where + ': fewer than four ordinary five-number chains');
+  }
+  const quality = { day: day.n, formulaPct: Math.round(100 * share), cancellations, zeroResults, longest, singleFormatMissions, maxFirstMove };
+  qualityRows.push(quality);
+  return quality;
+}
+
+function checkPracticeDay(day, { longest, maxFirstMove }) {
+  const where = 'Day ' + day.n;
+  const steps = day.lessons.flatMap((lesson) => lesson.steps);
+  const formats = steps.map(mentalStepFormat).filter(Boolean);
+  const counts = {};
+  for (const format of formats) counts[format] = (counts[format] ?? 0) + 1;
   const [topFormat, topCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
   const mentalCount = formats.filter((format) => mental.has(format)).length;
   const abacusCount = counts.abacus ?? 0;
@@ -119,7 +164,6 @@ function checkPracticeDay(day) {
   assert.deepEqual([...new Set(day.lessons.map((lesson) => lesson.phase))], ['Разминка', 'Новое', 'Тренировка', 'Игра', 'Мини-босс'], where);
   const boss = day.lessons.at(-1);
   assert.ok(boss.boss && boss.core && boss.steps.length >= 6 && boss.steps.length <= 8, where);
-  assert.ok(longest <= 5, where + ': longest run ' + longest);
   assert.ok(topCount / formats.length <= .4, where + ': dominant format');
   assert.ok((mentalCount + abacusCount) / formats.length >= .6, where + ': direct arithmetic share');
   assert.ok(mentalCount / formats.length >= (day.n < 11 ? .2 : .3), where + ': mental arithmetic share');
@@ -151,13 +195,7 @@ function checkPracticeDay(day) {
     if (day.n === startDay || day.n === 10) assert.ok(formulas.includes(tag), where + ': missing ' + tag);
   }
   assert.equal(new Set(steps.map(exercise)).size, steps.length, where + ': identical exercise within the same day');
-  const moves = new Map();
   for (const step of steps) {
-    for (const [start, delta] of firstPracticeMoves(step)) {
-      const move = [start, delta].join(',');
-      moves.set(move, (moves.get(move) ?? 0) + 1);
-      assert.ok(moves.get(move) <= 2, where + ': repeated first move ' + move);
-    }
     assert.equal(Boolean(step.theme), dailyThemes.get(day.n).includes(mentalStepFormat(step)), where + ': incorrect theme tag');
   }
   const themeCount = steps.filter((step) => step.theme).length;
@@ -197,7 +235,7 @@ function checkPracticeDay(day) {
   }
   rows.push({ day: day.n, tasks: formats.length, formats: Object.keys(counts).length, longest,
     topFormat, dominant: percent(topCount), mental: percent(mentalCount), abacus: percent(abacusCount + (counts.move ?? 0)),
-    arithmetic: percent(mentalCount + abacusCount), theme: percent(themeCount), maxFirstMove: Math.max(...moves.values()),
+    arithmetic: percent(mentalCount + abacusCount), theme: percent(themeCount), maxFirstMove,
     operations: operations.length, normalChain, bossChain, baseSpeedMs, tags: formulas.join(' ') || '—' });
 }
 
@@ -239,14 +277,20 @@ for (const day of days) {
       checkStep(step, where, lesson.columns === 2 ? 99 : 9);
       if (day.n >= 6) {
         assert.deepEqual(step.opTags, opsOf(step), where);
+        if (step.mode === 'repair') assert.ok(step.chain.length >= 3, where + ': repair needs at least two moves');
         if (!lesson.boss) assert.ok((step.chain?.length ?? 0) <= 5 && (step.otherChain?.length ?? 0) <= 5, where);
       }
     }
   }
-  if (day.n >= 6 && day.n <= 15) checkPracticeDay(day);
+  if (day.n >= 6) {
+    const quality = checkDayQuality(day);
+    if (day.n <= 15) checkPracticeDay(day, quality);
+  }
 }
 const practiceDays = days.filter(({ n }) => n >= 6 && n <= 15);
 checkMissionVariety(practiceDays);
+const fiveNumbersMission = mentalLessons.find((lesson) => lesson.title === 'Пять чисел без гонки');
+assert.ok(fiveNumbersMission?.steps.every((step) => step.chain?.length === 5));
 
 const lastWeek = days.filter(({ n }) => n >= 16);
 assert.deepEqual(lastWeek.map(({ n }) => n), [16, 17, 18, 19, 20]);
@@ -268,7 +312,10 @@ const lastWeekRows = lastWeek.map(({ n, lessons }) => {
   assert.ok(rods.every(({ end }) => digit(end)), 'Day ' + n + ': no carry or borrowing between rods');
   assert.ok(steps.length <= 50, 'Day ' + n + ': whole day load');
   if (n === 17) {
-    assert.ok(lessons.every((lesson) => lesson.columns === 2));
+    const oneRod = lessons.filter((lesson) => lesson.columns === 1);
+    assert.ok(oneRod.length >= 1 && oneRod.length <= 2);
+    assert.ok(oneRod.every((lesson) => lesson.steps.every((step) => mentalStepFormat(step) === 'solve'
+      && opsOf(step).some((tag) => tag !== 'direct'))));
     assert.ok(steps.some(({ target }) => target === 40) && steps.some(({ target }) => target === 4));
     assert.ok(steps.some(({ left, right }) => left === 47 && right === 74));
     assert.deepEqual(new Set(steps.map((step) => step.place).filter(Boolean)), new Set(['tens', 'ones']));
@@ -293,9 +340,15 @@ const [beforeA, beforeB, afterA, afterB] = checkLessons;
 assert.equal(checkLessons.length, 4);
 for (const [before, after] of [[beforeA, afterA], [beforeB, afterB]]) {
   assert.equal(before.steps.length, 8);
-  assert.equal(before.reviewSignature, after.reviewSignature);
-  assert.deepEqual(before.steps, after.steps);
+  assert.notEqual(before.reviewSignature, after.reviewSignature);
+  assert.deepEqual(before.steps.map(formulaProbeFor), after.steps.map(formulaProbeFor));
+  assert.deepEqual(before.steps.map(mentalStepFormat), after.steps.map(mentalStepFormat));
   assert.deepEqual(new Set(before.steps.map(formulaProbeFor)), new Set(Object.keys(FIVE_FORMULAS)));
+  for (const [index, step] of before.steps.entries()) {
+    const match = after.steps[index];
+    if (Math.abs(step.chain[1]) === 1) assert.deepEqual(step.chain, match.chain);
+    else assert.notEqual(step.chain[0], match.chain[0], before.slug + ': parallel form needs another starting digit');
+  }
   assert.ok(before.core && after.core && !before.boss && !after.boss);
 }
 const measured = (lesson, at, marks) => `${at}:${marks}:${lesson.reviewSignature}`;
@@ -313,6 +366,12 @@ const compared = compareFormulaChecks(checkLessons, mergeMentalReviews(baseline,
 assert.equal(compared.comparable, true);
 assert.equal(compared.before.firstTry, 14);
 assert.equal(compared.after.firstTry, 16);
+assert.deepEqual(compared.before.byFormula['+1'], { attempts: 2, firstTry: 1 });
+assert.deepEqual(compared.after.byFormula['+1'], { attempts: 2, firstTry: 2 });
+const practiceOfWeakFormulas = lastWeek[0].lessons.find((lesson) => lesson.warmupSize);
+const weakOne = { attempts: 2, firstTry: 0 };
+assert.deepEqual(selectWarmup(practiceOfWeakFormulas, { '+1': weakOne, '-1': weakOne }).steps.slice(0, 2)
+  .map((step) => step.practiceFormula), ['+1', '-1']);
 assert.equal(compareFormulaChecks(checkLessons, { ...baseline, ...later, [afterA.slug]: measured(afterA, 1760000000000, '11111111') }).comparable, false);
 
 assert.deepEqual(days.find(({ n }) => n === 6)?.lessons[0]?.steps[0]?.guideChain, [2, 1, -2]);
@@ -349,4 +408,6 @@ for (const day of practiceDays) {
 }
 console.log('\nНеделя 4 · Вторая спица');
 console.table(lastWeekRows);
+console.log('\nПроверка разнообразия и формул · дни 6–20');
+console.table(qualityRows);
 console.log('Verified all 150 paid missions in weeks 2–4 and their audio, with older lesson slugs intact.');

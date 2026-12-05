@@ -51,7 +51,7 @@ function FormulaCheckSummary({ lessons, reviews, onRepeat }) {
   return (
     <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/75 p-4 sm:p-5">
       <h4 className="font-display text-base font-extrabold text-ink">Контрольные примеры · было и стало</h4>
-      <p className="mt-1 text-sm leading-6 text-ink/70">В начале и в конце недели ребёнок решает одни и те же 16 примеров на обмен через пятёрку.</p>
+      <p className="mt-1 text-sm leading-6 text-ink/70">Сравниваем ответы по восьми формулам пятёрки. На каждом срезе по два задания на формулу.</p>
       <dl className="mt-3 grid grid-cols-2 gap-2">
         {[[before, 'День 16 · было'], [after, 'День 20 · стало']].map(([score, label]) => (
           <div key={label} className="rounded-xl border border-amber-200/80 bg-white px-3 py-2">

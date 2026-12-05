@@ -83,6 +83,50 @@ function canMove(start, delta, day) {
   return inRange(start + delta) && (tag === 'direct' || FORMULA_START_DAY[tag] <= day);
 }
 
+const ARITHMETIC = new Set(['solve', 'abacus', 'stops', 'checkpoint', 'imagine', 'signed', 'sumFlash', 'reveal', 'move', 'transform', 'routes', 'repair']);
+
+function chainFormulaCount(chain) {
+  let value = chain[0];
+  let count = 0;
+  for (const delta of chain.slice(1)) {
+    if (classifyOp(value, delta) !== 'direct') count += 1;
+    value += delta;
+  }
+  return count;
+}
+
+export function chainCancels(chain) {
+  let count = 0;
+  for (let index = 2; index < chain.length; index += 1) if (chain[index] === -chain[index - 1]) count += 1;
+  return count;
+}
+
+export function chainZeros([start, ...moves]) {
+  let value = start;
+  let count = 0;
+  for (const delta of moves) {
+    value += delta;
+    if (value === 0) count += 1;
+  }
+  return count;
+}
+
+// Качество примера: без пустых «+x −x», без лишних нулей, с обменом через пятёрку там, где он уже изучен.
+function goodChain(chain, { format, rule, day, availableDay }) {
+  if (chain[0] === 0) return false;
+  if (rule !== 'undo' && chainCancels(chain)) return false;
+  const zeros = chainZeros(chain);
+  if (rule === 'zero' ? zeros !== 1 : zeros) return false;
+  if (format === 'sumFlash' && chain.some((card) => card === 0)) return false;
+  const formulaKnown = availableDay >= 7;
+  if (format === 'checkpoint' && formulaKnown && classifyOp(chain[0], chain[1]) === 'direct') return false;
+  const needsFormula = ARITHMETIC.has(format) && rule !== 'zero' && (
+    (day >= 9 && chain.length >= 3) || (format === 'sumFlash' && day >= 9)
+  );
+  if (needsFormula && !chainFormulaCount(chain)) return false;
+  return true;
+}
+
 function buildDay({ day, speedMs, slower = [], themes, missions, parentNote }) {
   const used = new Set();
   const firstMoves = new Map();
@@ -98,7 +142,7 @@ function buildDay({ day, speedMs, slower = [], themes, missions, parentNote }) {
     return true;
   }
 
-  function chainFor(length, availableDay, rule, positiveOnly = false) {
+  function chainFor(length, availableDay, rule, positiveOnly = false, format = 'solve') {
     const direction = rule === 'up' || positiveOnly ? 1 : rule === 'down' ? -1 : 0;
     const available = EDGES.filter(([value, delta]) => canMove(value, delta, availableDay) && (!direction || Math.sign(delta) === direction));
     const possibleStarts = available.filter(([value, delta]) => (
@@ -106,11 +150,16 @@ function buildDay({ day, speedMs, slower = [], themes, missions, parentNote }) {
       && (!rule?.startsWith('f5') || classifyOp(value, delta) === rule)
       && (rule !== 'zero' || value + delta === 0)
     ));
-    for (const [start, delta] of shuffle(possibleStarts, random)) {
+    // У формул ±1 всего по одному стартовому ходу (4 + 1 и 5 − 1): оставляем их заданиям, где формула указана явно.
+    const scarce = ([value, delta]) => ['f5+1', 'f5-1'].includes(classifyOp(value, delta));
+    const ordered = rule?.startsWith('f5') ? shuffle(possibleStarts, random)
+      : [...shuffle(possibleStarts.filter((pair) => !scarce(pair)), random), ...shuffle(possibleStarts.filter(scarce), random)];
+    for (const [start, delta] of ordered) {
       const chain = [start, delta];
       let current = start + delta;
       if (rule === 'undo') {
-        if (length === 2) return [...chain, -delta];
+        const undo = [...chain, -delta];
+        if (length === 2 && goodChain(undo, { format, rule, day, availableDay })) return undo;
         continue;
       }
       while (chain.length <= length) {
@@ -122,7 +171,7 @@ function buildDay({ day, speedMs, slower = [], themes, missions, parentNote }) {
         chain.push(next);
         current += next;
       }
-      if (chain.length === length + 1) return chain;
+      if (chain.length === length + 1 && goodChain(chain, { format, rule, day, availableDay })) return chain;
     }
     return null;
   }
@@ -138,7 +187,8 @@ function buildDay({ day, speedMs, slower = [], themes, missions, parentNote }) {
     if (format === 'change') return { ...compareFrames([a, rule === 'equal' ? a : b])[0], speedMs: tempo };
     if (format === 'row') return missing(a % 4, 1 + b % 2, 1 + a % 2)[0];
 
-    const chain = chainFor(length, availableDay, rule, format === 'sumFlash');
+    const cards = format === 'sumFlash' && day >= 11 ? Math.max(2, length) : length;
+    const chain = chainFor(cards, availableDay, rule, format === 'sumFlash', format);
     if (!chain) return null;
     if (format === 'solve') return solve(chain)[0];
     if (format === 'abacus') return abacus(chain)[0];
@@ -151,7 +201,7 @@ function buildDay({ day, speedMs, slower = [], themes, missions, parentNote }) {
     if (format === 'move') return move('Выполни указанный ход на бусинах.', chain)[0];
     if (format === 'transform') return transform(tempo, 'abacus', chain)[0];
     if (format === 'routes') {
-      const other = chainFor(Math.max(1, length - 1), availableDay);
+      const other = chainFor(Math.max(1, length - 1), availableDay, undefined, false, 'routes');
       if (!other || chain.join(',') === other.join(',')) return null;
       if (rule === 'close' && Math.abs(add(chain) - add(other)) !== 1) return null;
       return { ...compareRoutes([chain, other])[0], requireTotals: day === 15 };

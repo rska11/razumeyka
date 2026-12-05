@@ -36,7 +36,10 @@ function usage() {
 
 Опции:
   --slug <slug>       сгенерировать один урок или список через запятую
+  --from-day <день>   сгенерировать уроки, начиная с указанного дня
+  --jobs <число>      число одновременных запросов (по умолчанию 4)
   --force             перезаписать существующие mp3
+  --prune             убрать лишние step-N.mp3 у выбранных уроков после генерации
   --dry-run           только показать, что будет сгенерировано
 
 Пути файлов:
@@ -52,12 +55,19 @@ function arg(name) {
 
 const slugArg = arg('--slug');
 const slugList = slugArg ? slugArg.split(',').map((s) => s.trim()).filter(Boolean) : [];
+const fromDay = Number(arg('--from-day') ?? 0);
+const jobs = Number(arg('--jobs') ?? 4);
 const force = process.argv.includes('--force');
 const dryRun = process.argv.includes('--dry-run');
+const prune = process.argv.includes('--prune');
 
 if (process.argv.includes('--help')) {
   usage();
   process.exit(0);
+}
+
+if (!Number.isInteger(fromDay) || fromDay < 0 || !Number.isInteger(jobs) || jobs < 1 || jobs > 8) {
+  throw new Error('Укажите неотрицательный день и от 1 до 8 запросов (--jobs).');
 }
 
 function voiceText(text) {
@@ -112,8 +122,12 @@ async function synthesizeYandex(text) {
         method: 'POST',
         headers: { Authorization: `Api-Key ${apiKey}` },
         body,
+        signal: AbortSignal.timeout(20000),
       });
-      if (!res.ok) throw new Error(`Yandex TTS ${res.status}: ${await res.text()}`);
+      if (!res.ok) {
+        if ([429, 500, 502, 503, 504].includes(res.status)) throw new Error(`Временная ошибка SpeechKit: ${res.status}`);
+        throw new Error(`Yandex TTS ${res.status}: ${await res.text()}`);
+      }
       return Buffer.from(await res.arrayBuffer());
     } catch (err) {
       if (String(err.message).startsWith('Yandex TTS')) throw err;
@@ -126,14 +140,14 @@ async function synthesizeYandex(text) {
   throw lastErr;
 }
 
-const lessons = mentalLessons.filter((lesson) => !slugList.length || slugList.includes(lesson.slug));
+const lessons = mentalLessons.filter((lesson) => lesson.day >= fromDay && (!slugList.length || slugList.includes(lesson.slug)));
 if (!lessons.length) throw new Error(slugList.length ? `Уроки не найдены: ${slugList.join(', ')}` : 'Нет уроков для генерации');
 
-let made = 0;
 let skipped = 0;
+const phrases = new Map();
 for (const lesson of lessons) {
   const dir = path.join(outRoot, lesson.slug);
-  await fs.mkdir(dir, { recursive: true });
+  if (!dryRun) await fs.mkdir(dir, { recursive: true });
 
   for (const item of lessonItems(lesson)) {
     const file = path.join(dir, item.name);
@@ -142,13 +156,38 @@ for (const lesson of lessons) {
       continue;
     }
 
-    console.log(`${dryRun ? 'dry' : 'make'} ${lesson.slug}/${item.name}: ${item.text}`);
-    if (!dryRun) {
-      const audio = await synthesizeYandex(item.text);
-      await fs.writeFile(file, audio);
-    }
-    made += 1;
+    if (dryRun) console.log(`dry ${lesson.slug}/${item.name}: ${item.text}`);
+    if (!phrases.has(item.text)) phrases.set(item.text, []);
+    phrases.get(item.text).push(file);
   }
 }
 
-console.log(`Готово. Создано: ${made}, пропущено: ${skipped}. Провайдер: Yandex SpeechKit, голос: ${process.env.YANDEX_TTS_VOICE || 'marina'}.`);
+let made = 0;
+const queue = phrases.entries();
+if (dryRun) {
+  made = [...phrases.values()].reduce((total, files) => total + files.length, 0);
+} else {
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (const [phrase, files] of queue) {
+      const audio = await synthesizeYandex(phrase);
+      if (!audio.length) throw new Error('SpeechKit вернул пустой файл');
+      await Promise.all(files.map((file) => fs.writeFile(file, audio)));
+      made += files.length;
+    }
+  }));
+}
+
+let pruned = 0;
+if (prune && !dryRun) {
+  for (const lesson of lessons) {
+    const dir = path.join(outRoot, lesson.slug);
+    const expected = new Set(lessonItems(lesson).map(({ name }) => name));
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      if (!entry.isFile() || !/^step-\d+\.mp3$/.test(entry.name) || expected.has(entry.name)) continue;
+      await fs.unlink(path.join(dir, entry.name));
+      pruned += 1;
+    }
+  }
+}
+
+console.log(`Готово. Создано: ${made}, пропущено: ${skipped}, удалено лишних: ${pruned}. Провайдер: Yandex SpeechKit, голос: ${process.env.YANDEX_TTS_VOICE || 'marina'}.`);

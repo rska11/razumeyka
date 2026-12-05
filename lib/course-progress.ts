@@ -1,5 +1,7 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ALL_DIRECTION_SLUGS, DIRECTIONS, isDirectionSlug, type DirectionSlug } from "@/lib/subscription";
+import { mergeMentalReviews } from "@/lib/mental-reviews.js";
 
 const MAX_ITEMS = 2500;
 const MAX_ITEM_LEN = 120;
@@ -138,40 +140,48 @@ export async function syncDirectionProgress(params: {
   meta?: unknown;
 }): Promise<{ completedItems: string[]; completedCount: number; newAchievements: string[] }> {
   const { userId, direction } = params;
-  const existing = await prisma.courseProgress.findUnique({
-    where: { userId_direction: { userId, direction } },
-  });
-
-  const prevItems = parseStoredItems(existing?.completedItems);
   const incoming = sanitizeItems(params.completedItems);
-  const merged = sanitizeItems([...prevItems, ...incoming]);
-
-  const prevMeta = existing?.meta ? sanitizeMeta(safeJson(existing.meta)) : {};
-  const nextMeta = { ...prevMeta, ...sanitizeMeta(params.meta) };
-
-  const countChanged = merged.length !== prevItems.length;
-  const now = new Date();
-
-  await prisma.courseProgress.upsert({
-    where: { userId_direction: { userId, direction } },
-    create: {
-      userId,
-      direction,
+  const incomingMeta = sanitizeMeta(params.meta);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const existing = await prisma.courseProgress.findUnique({
+      where: { userId_direction: { userId, direction } },
+    });
+    const prevItems = parseStoredItems(existing?.completedItems);
+    const merged = sanitizeItems([...prevItems, ...incoming]);
+    const prevMeta = existing?.meta ? sanitizeMeta(safeJson(existing.meta)) : {};
+    const nextMeta = { ...prevMeta, ...incomingMeta };
+    if (direction === "mentalnaya-arifmetika" && (prevMeta.mentalReviews || incomingMeta.mentalReviews)) {
+      nextMeta.mentalReviews = mergeMentalReviews(prevMeta.mentalReviews, incomingMeta.mentalReviews);
+    }
+    const data = {
       completedItems: JSON.stringify(merged),
       completedCount: merged.length,
       meta: JSON.stringify(nextMeta),
-      lastActivityAt: now,
-    },
-    update: {
-      completedItems: JSON.stringify(merged),
-      completedCount: merged.length,
-      meta: JSON.stringify(nextMeta),
-      ...(countChanged ? { lastActivityAt: now } : {}),
-    },
-  });
+    };
 
-  const newAchievements = await awardCourseMilestones(userId, direction, merged.length);
-  return { completedItems: merged, completedCount: merged.length, newAchievements };
+    if (existing) {
+      // A different device may save a new mission between the read and the write.
+      const result = await prisma.courseProgress.updateMany({
+        where: { id: existing.id, completedItems: existing.completedItems, meta: existing.meta },
+        data: {
+          ...data,
+          ...(merged.length !== prevItems.length ? { lastActivityAt: new Date() } : {}),
+        },
+      });
+      if (!result.count) continue;
+    } else {
+      try {
+        await prisma.courseProgress.create({ data: { ...data, userId, direction } });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") continue;
+        throw error;
+      }
+    }
+
+    const newAchievements = await awardCourseMilestones(userId, direction, merged.length);
+    return { completedItems: merged, completedCount: merged.length, newAchievements };
+  }
+  throw new Error("Concurrent course progress updates exceeded retries");
 }
 
 async function awardCourseMilestones(

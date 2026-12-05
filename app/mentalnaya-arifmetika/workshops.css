@@ -1,0 +1,91 @@
+.mental-week-workshops {
+  display: grid;
+  grid-template-columns: 1fr 44%;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #102343;
+  color: white;
+}
+.mental-week-workshops > div { align-self: center; padding: clamp(22px, 4vw, 50px); }
+.mental-week-workshops > div > p:first-child { color: #aeccff; font-size: .78rem; font-weight: 800; letter-spacing: .06em; }
+.mental-week-workshops h4 { margin-top: 7px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.65rem, 3.5vw, 2.75rem); font-weight: 850; line-height: 1.03; letter-spacing: -.045em; }
+.mental-week-workshops-note { margin-top: 12px; color: #ecf3ff; font-size: .97rem; line-height: 1.55; }
+.mental-week-workshops img { height: 100%; width: 100%; object-fit: cover; }
+.mental-week-workshops nav { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 17px; }
+.mental-week-workshops nav :is(a, button) { border: 1px solid #597192; border-radius: 999px; padding: 6px 10px; color: white; font-size: .77rem; font-weight: 800; }
+.mental-week-workshops nav :is(a, button):hover { background: #284269; }
+.mental-week-workshops-3 { background: #22264e; }
+.mental-week-workshops-3 > div > p:first-child { color: #b5ebdf; }
+.mental-week-workshops-3 nav button { border-color: #8bcebd; color: #c7f4e7; }
+
+.mental-workshop {
+  --workshop-ink: #163e64;
+  --workshop-paper: #e5f3ff;
+  --workshop-accent: #a8d5f5;
+  overflow: hidden;
+  border: 1px solid var(--workshop-accent);
+  border-radius: 25px;
+  background: white;
+  color: var(--workshop-ink);
+  box-shadow: 0 10px 28px #10234309;
+}
+.mental-workshop-exchange { --workshop-ink: #643809; --workshop-paper: #fff2d5; --workshop-accent: #eac887; }
+.mental-workshop-frames { --workshop-ink: #473170; --workshop-paper: #f1e9ff; --workshop-accent: #d3bef2; }
+.mental-workshop-detective { --workshop-ink: #713a22; --workshop-paper: #ffecdf; --workshop-accent: #f1bf9f; }
+.mental-workshop-imagine { --workshop-ink: #205044; --workshop-paper: #dcf5e9; --workshop-accent: #abdaca; }
+.mental-workshop-sketch { --workshop-ink: #3c397e; --workshop-paper: #efecff; --workshop-accent: #ceccf7; }
+.mental-workshop-signals { --workshop-ink: #155052; --workshop-paper: #def8f1; --workshop-accent: #a9dcd1; }
+.mental-workshop-sequence { --workshop-ink: #264a78; --workshop-paper: #e2efff; --workshop-accent: #a9c8f1; }
+.mental-workshop-pace { --workshop-ink: #713d25; --workshop-paper: #fff0df; --workshop-accent: #f1c59d; }
+.mental-workshop-routes { --workshop-ink: #284c37; --workshop-paper: #e7f5e3; --workshop-accent: #bfdaba; }
+.mental-workshop-hero { display: grid; grid-template-columns: 1fr minmax(170px, 32%); gap: 12px; align-items: center; padding: clamp(18px, 3vw, 32px); background: linear-gradient(110deg, var(--workshop-paper), white); }
+.mental-workshop-kicker { font-size: .78rem; font-weight: 800; }
+.mental-workshop-hero h5 { margin: 5px 0 7px; color: #14233d; font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.4rem, 2.8vw, 2.2rem); font-weight: 850; line-height: 1.1; letter-spacing: -.04em; }
+.mental-workshop-hook { max-width: 460px; font-size: .96rem; line-height: 1.5; }
+.mental-workshop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 15px; }
+.mental-workshop-start { display: inline-flex; gap: 12px; align-items: center; min-height: 42px; border-radius: 12px; padding: 9px 14px; background: var(--workshop-ink); color: white; font-size: .9rem; font-weight: 800; }
+.mental-workshop-start:hover { box-shadow: 0 4px 12px #10234322; }
+.mental-workshop-progress { font-size: .78rem; font-weight: 800; }
+.mental-workshop-visual { display: flex; justify-content: center; align-items: center; gap: clamp(3px, 1vw, 9px); min-width: 0; padding: 4px; white-space: nowrap; }
+.mental-workshop-tile { display: grid; min-width: clamp(28px, 4vw, 46px); min-height: clamp(37px, 5vw, 59px); place-items: center; border: 1px solid var(--workshop-accent); border-radius: 13px; padding: 0 5px; background: white; box-shadow: 0 4px 0 var(--workshop-accent); color: var(--workshop-ink); font-size: clamp(1rem, 2vw, 1.65rem); font-weight: 900; }
+.mental-workshop-symbol { font-size: clamp(.85rem, 1.55vw, 1.3rem); font-weight: 850; }
+.mental-workshop-frames .mental-workshop-tile:first-child { transform: rotate(-6deg); }
+.mental-workshop-frames .mental-workshop-tile:last-child { border-style: dashed; transform: rotate(6deg); }
+.mental-workshop-detective .mental-workshop-tile:nth-child(3) { border-width: 2px; transform: rotate(-5deg); }
+.mental-workshop-imagine .mental-workshop-tile:last-child { background: var(--workshop-paper); }
+.mental-workshop-sketch .mental-workshop-tile:first-child { transform: rotate(-7deg); }
+.mental-workshop-sketch .mental-workshop-tile:last-child { border-style: dashed; }
+.mental-workshop-sequence .mental-workshop-tile:nth-child(3) { background: var(--workshop-paper); border-style: dashed; }
+.mental-workshop-routes .mental-workshop-tile { padding-inline: clamp(4px, 1vw, 12px); }
+.mental-workshop-signals .mental-workshop-symbol:nth-child(2), .mental-workshop-signals .mental-workshop-tile:nth-child(3) { color: #116b68; }
+.mental-workshop-counts { height: clamp(54px, 7vw, 96px); width: auto; }
+.mental-workshop-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 12px; padding: 13px clamp(15px, 3vw, 32px) 8px; align-items: start; }
+.mental-workshop-missions, .mental-workshop-final { min-width: 0; border: 1px solid var(--workshop-accent); border-radius: 14px; color: var(--workshop-ink); }
+.mental-workshop-missions summary, .mental-workshop-final { display: flex; min-height: 59px; align-items: center; gap: 9px; padding: 9px 12px; cursor: pointer; font-weight: 800; list-style: none; }
+.mental-workshop-missions summary span { margin-left: auto; }
+.mental-workshop-missions[open] summary span { transform: rotate(180deg); }
+.mental-workshop-missions summary::-webkit-details-marker { display: none; }
+.mental-workshop-missions ol { margin: 0 9px 6px; }
+.mental-workshop-missions li { border-top: 1px solid #15233d16; }
+.mental-workshop-missions .mental-workshop-stage { padding: 8px 4px 5px; border: 0; font-size: .73rem; font-weight: 850; }
+.mental-workshop-missions li button { display: grid; width: 100%; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center; padding: 8px 3px; text-align: left; }
+.mental-workshop-missions li button:hover { background: var(--workshop-paper); }
+.mental-workshop-final { width: 100%; background: var(--workshop-paper); text-align: left; }
+.mental-workshop-final:hover, .mental-workshop-missions summary:hover { box-shadow: inset 0 0 0 1px var(--workshop-accent); }
+.mental-workshop-final strong, .mental-workshop-missions strong { display: block; font-size: .9rem; line-height: 1.2; }
+.mental-workshop-final small, .mental-workshop-missions small { display: block; font-size: .75rem; font-weight: 650; line-height: 1.3; }
+.mental-workshop-lesson-icon { display: grid; min-width: 33px; min-height: 33px; place-items: center; border-radius: 10px; background: var(--workshop-paper); font-size: 1.14rem; }
+.mental-workshop-final .mental-workshop-lesson-icon { background: white; }
+.mental-workshop-row-state { margin-left: auto; font-size: .85rem; font-weight: 800; }
+.mental-workshop-parent { padding: 2px clamp(15px, 3vw, 32px) 14px; font-size: .8rem; }
+.mental-workshop-parent summary { width: fit-content; padding: 3px 0; cursor: pointer; font-weight: 800; }
+.mental-workshop-parent p { max-width: 520px; margin-top: 4px; line-height: 1.55; }
+
+@media (max-width: 640px) {
+  .mental-week-workshops { grid-template-columns: 1fr; }
+  .mental-week-workshops img { grid-row: 1; max-height: 210px; object-position: center 63%; }
+  .mental-workshop-hero { grid-template-columns: 1fr; }
+  .mental-workshop-visual { grid-row: 1; justify-content: start; padding: 0 0 5px; }
+  .mental-workshop-footer { grid-template-columns: 1fr; gap: 7px; }
+  .mental-workshop-missions summary, .mental-workshop-final { min-height: 45px; }
+}

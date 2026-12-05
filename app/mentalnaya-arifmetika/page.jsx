@@ -1,5 +1,6 @@
 import { canonical } from '@/lib/seo';
 import './mental.css';
+import './workshops.css';
 import { Header } from '@/components/Header.jsx';
 import { Footer } from '@/components/Footer.jsx';
 import { MentalIntroAudio } from '@/components/mental/MentalIntroAudio.jsx';
@@ -12,6 +13,9 @@ import { TrackedLink } from '@/components/analytics/TrackedLink.jsx';
 import {
   mentalIntro,
   mentalSubscription,
+  publishedMentalDays,
+  publishedMentalMissions,
+  publishedMentalTasks,
   whyBlocks,
 } from '@/data/mental-lessons.js';
 import { getAuthSession } from '@/lib/auth';
@@ -122,7 +126,7 @@ export default async function MentalArithmeticPage() {
                   </TrackedLink>
                 </div>
                 <div className="mt-6 flex max-w-[700px] flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 text-xs font-bold text-white/62 backdrop-blur-xl">
-                  <span className="text-white">Полный месяц — {mentalSubscription.price} ₽</span>
+                  <span className="text-white">30 дней доступа — {mentalSubscription.price} ₽</span>
                   <span>✓ 8 уроков + 3 миссии бесплатно</span>
                   <span>✓ Без покупки счётов</span>
                   <span>✓ Без карты для старта</span>
@@ -153,9 +157,9 @@ export default async function MentalArithmeticPage() {
 
             <div className="mt-14 grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
-                ['200', 'игровых миссий', 'маршрут первого месяца', 'from-[#236BFF] to-[#45A9F4]'],
-                ['1 000+', 'интерактивных заданий', 'двигать, считать, запоминать', 'from-[#7B59E8] to-[#B366E7]'],
-                ['20', 'учебных дней', '4 недели без перегруза', 'from-[#E6942A] to-[#F4BE4B]'],
+                [publishedMentalMissions, 'игровых миссий', 'доступно сейчас', 'from-[#236BFF] to-[#45A9F4]'],
+                [publishedMentalTasks, 'интерактивных заданий', 'двигать, считать, запоминать', 'from-[#7B59E8] to-[#B366E7]'],
+                [publishedMentalDays, 'учебных дней', 'три недели занятий', 'from-[#E6942A] to-[#F4BE4B]'],
                 ['8', 'уроков бесплатно', 'и 3 миссии без карты', 'from-[#11A77B] to-[#42C9A3]'],
               ].map(([value, label, note, tone]) => (
                 <article key={label} className={`relative overflow-hidden rounded-[24px] bg-gradient-to-br ${tone} p-5 shadow-[0_22px_55px_rgba(0,0,0,.18)] sm:p-6`}>
@@ -291,12 +295,11 @@ export default async function MentalArithmeticPage() {
           <div className="container-pad px-0">
             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div className="max-w-4xl">
-                <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-brand-blue">Полный маршрут первого месяца</span>
-                <h2 className="mt-5 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.05em] sm:text-6xl">20 дней. 200 миссий. Более 1 000 игровых заданий.</h2>
-                <p className="mt-5 max-w-3xl text-base font-semibold leading-7 text-ink/56">В каждом учебном дне — 10 разных миссий и около 50 действий ребёнка: абакус, память, сравнение, последовательности, цепочки и игровые финалы.</p>
+                <h2 className="font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.05em] sm:text-6xl">Карта уроков ментальной арифметики</h2>
+                <p className="mt-5 max-w-3xl text-base font-semibold leading-7 text-ink/56">Уже доступны три недели. От первых движений на абакусе ребёнок переходит к счёту в уме, длинным цепочкам и сравнению разных способов решения. Четвёртая неделя готовится.</p>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {[[20, 'дней'], [200, 'миссий'], ['1 000+', 'заданий']].map(([value, label]) => (
+                {[[publishedMentalDays, 'дней'], [publishedMentalMissions, 'миссий'], [publishedMentalTasks, 'заданий']].map(([value, label]) => (
                   <div key={label} className="min-w-[100px] rounded-[20px] bg-white px-4 py-4 text-center shadow-card">
                     <strong className="font-display text-3xl font-extrabold text-brand-blue">{value}</strong>
                     <span className="mt-1 block text-[9px] font-extrabold text-ink/42">{label}</span>
@@ -304,7 +307,7 @@ export default async function MentalArithmeticPage() {
                 ))}
               </div>
             </div>
-            <div className="mt-12"><MentalLessons hasSubscription={hasSub} /></div>
+            <div className="mt-12"><MentalLessons hasSubscription={hasSub} progressOwner={session?.user?.id} /></div>
           </div>
         </section>
 
@@ -368,8 +371,8 @@ export default async function MentalArithmeticPage() {
               <div className="relative grid gap-10 lg:grid-cols-[1.1fr_.7fr] lg:items-center">
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#75E5C1]">30 дней доступа</span>
-                  <h2 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.05em] sm:text-6xl">Целый месяц числовых приключений</h2>
-                  <p className="mt-5 max-w-2xl text-base font-semibold leading-7 text-white/62">Маршрут из 200 игровых миссий и более 1 000 интерактивных заданий. Включена дополнительная Ступень 0 для уверенного старта.</p>
+                  <h2 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.05em] sm:text-6xl">Доступ к урокам и тренажёрам</h2>
+                  <p className="mt-5 max-w-2xl text-base font-semibold leading-7 text-white/62">Включены первые три недели и подготовительная «Ступень 0». Четвёртая неделя сейчас готовится.</p>
                   <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                     {mentalSubscription.perks.map((perk) => (
                       <li key={perk} className="flex items-start gap-3 rounded-[18px] border border-white/9 bg-white/[0.06] px-4 py-3.5 text-sm font-semibold leading-6 text-white/74">
@@ -387,8 +390,8 @@ export default async function MentalArithmeticPage() {
                   <p className="mt-2 text-sm font-bold text-ink/46">на 30 дней · без автосписания</p>
                   <div className="my-6 h-px bg-ink/8" />
                   <div className="space-y-3 text-sm font-semibold text-ink/62">
-                    <p className="flex justify-between gap-4"><span>Маршрут месяца</span><strong className="text-ink">200 миссий</strong></p>
-                    <p className="flex justify-between gap-4"><span>Игровая практика</span><strong className="text-ink">1 000+ заданий</strong></p>
+                    <p className="flex justify-between gap-4"><span>Миссии в доступе</span><strong className="text-ink">{publishedMentalMissions}</strong></p>
+                    <p className="flex justify-between gap-4"><span>Интерактивные задания</span><strong className="text-ink">{publishedMentalTasks}</strong></p>
                     <p className="flex justify-between gap-4"><span>Бесплатный старт</span><strong className="text-brand-green">8 уроков</strong></p>
                   </div>
                   <SubscribeButton isLoggedIn={Boolean(session?.user?.id)} hasAccess={hasSub} accessUntil={accessUntilLabel} returnTo="/mentalnaya-arifmetika" loginCallback="/mentalnaya-arifmetika#podpiska" buttonLabel={`Открыть курс за ${mentalSubscription.price} ₽`} />

@@ -47,7 +47,14 @@ function Bead({ cx, cy, active, color, onClick, label }) {
       strokeWidth="1.5"
       role={clickable ? 'button' : undefined}
       aria-label={clickable ? label : undefined}
+      tabIndex={clickable ? 0 : undefined}
       onClick={onClick}
+      onKeyDown={clickable ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      } : undefined}
       style={{
         transform: `translateY(${cy}px)`,
         transition: 'transform 0.22s ease, fill 0.22s ease',

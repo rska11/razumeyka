@@ -6,21 +6,41 @@
 // Перед днём 1 есть необязательная «Ступень 0» для малышей (уроки с day: 0).
 // Прогресс — в localStorage, freemium-замки на платных уроках.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import {
   mentalAgeBands,
   mentalDayGuides,
   mentalDays,
   mentalLessonsByDay,
   mentalMonths,
+  mentalWorkshopScenes,
 } from '@/data/mental-lessons.js';
+import { mergeMentalReviews } from '@/lib/mental-reviews.js';
+import { flashPaceFor, selectWarmup, summarizeFormulaPractice } from '@/lib/mental-formulas.js';
 import { MentalLessonPlayer } from './MentalLessonPlayer.jsx';
+import { MentalParentReport } from './MentalParentReport.jsx';
+import { MentalWorkshopDay } from './MentalWorkshopDay.jsx';
 import { Soroban } from './Soroban.jsx';
 import { reachGoal } from '@/lib/metrika';
 
 const STORAGE_DONE = 'razumeyka_mental_done';
 const STORAGE_BAND = 'razumeyka_mental_band';
+const STORAGE_REVIEWS = 'razumeyka_mental_reviews';
 const MONTH_DAYS = 20;
+const DAYS_PER_WEEK = 5;
+const WEEK_TITLES = ['Первые шаги с абакусом', 'Цепочки и друзья пятёрки', 'Абакус в воображении', 'Скорость, точность и финал'];
+const WORKSHOP_HEADERS = {
+  2: { file: 'week-two-workshops.webp', intro: 'Начнём с поезда, заглянем в фотолабораторию и в финале попробуем считать со спрятанным абакусом.' },
+  3: { file: 'week-three-workshops.webp', intro: 'Картинка постепенно уступает место мысленному образу. Пройди путь от одного движения на исчезнувших счётах до сравнения длинных цепочек.' },
+};
+
+function saveProgress(doneKey, reviewKey, { done, reviews }) {
+  try {
+    localStorage.setItem(doneKey, JSON.stringify([...done]));
+    localStorage.setItem(reviewKey, JSON.stringify(reviews));
+  } catch {}
+}
 
 const KIND_META = {
   learn: { label: 'Учимся', tone: 'bg-brand-blue/10 text-brand-blue' },
@@ -32,10 +52,11 @@ const KIND_META = {
 
 function previewValue(lesson) {
   for (const step of lesson.steps ?? []) {
-    for (const key of ['show', 'target', 'value']) {
+    for (const key of ['show', 'start', 'target', 'value', 'left']) {
       if (Number.isInteger(step[key]) && step[key] >= 0 && step[key] <= 9) return step[key];
     }
     if (Array.isArray(step.cards) && step.cards.length === 1 && step.cards[0] <= 9) return step.cards[0];
+    if (Array.isArray(step.chain) && step.chain[0] >= 0 && step.chain[0] <= 9) return step.chain[0];
   }
   return 0;
 }
@@ -85,41 +106,49 @@ function WeekendPause({ week }) {
   );
 }
 
-function NextWeeksPreview() {
-  const routes = [
-    { week: 2, from: 6, to: 10, title: 'Цепочки и друзья пятёрки', note: 'Сложение и вычитание через понятные числовые связи.', tone: 'from-brand-blue/14 to-brand-cyan/7' },
-    { week: 3, from: 11, to: 15, title: 'Абакус в воображении', note: 'Учимся удерживать бусины мысленно и считать без экрана.', tone: 'from-brand-purple/14 to-brand-pink/7' },
-    { week: 4, from: 16, to: 20, title: 'Скорость, точность и финал', note: 'Игровой марафон и личный результат без сравнения с другими.', tone: 'from-brand-orange/16 to-brand-yellow/8' },
-  ];
+function NextWeeksPreview({ weeks }) {
+  if (!weeks.length) return null;
   return (
     <section className="mental-next-route">
       <div className="mental-next-route-head">
         <div>
-          <p>После первой недели</p>
-          <h4>Навык растёт следующими маршрутами</h4>
+          <h4>Дальше по программе</h4>
         </div>
-        <span>ещё 3 недели · 150 миссий · 750 заданий</span>
+        <span>Уроки готовятся</span>
       </div>
       <div className="mental-next-route-grid">
-        {routes.map((route) => (
-          <article key={route.week} className={`bg-gradient-to-br ${route.tone}`}>
-            <div><span>Неделя {route.week}</span><b>50 миссий</b></div>
-            <h5>{route.title}</h5>
-            <p>{route.note}</p>
+        {weeks.map(({ week, title }) => (
+          <article key={week} className="bg-gradient-to-br from-brand-purple/12 to-brand-blue/5">
+            <div><span>Неделя {week}</span></div>
+            <h5>{title}</h5>
             <ul>
-              {mentalDays.filter((day) => day.n >= route.from && day.n <= route.to).map((day) => (
+              {mentalDays.slice((week - 1) * DAYS_PER_WEEK + 1, week * DAYS_PER_WEEK + 1).map((day) => (
                 <li key={day.n}>
                   <span><b>День {day.n}</b><em>{day.title}</em></span>
-                  <i>10 миссий</i>
-                  <strong aria-label="Откроется по маршруту">⌁</strong>
                 </li>
               ))}
             </ul>
-            <small>Открывается последовательно по маршруту →</small>
           </article>
         ))}
       </div>
     </section>
+  );
+}
+
+function WorkshopWeekBanner({ week, title, days, header, onReport }) {
+  return (
+    <div className={`mental-week-workshops mental-week-workshops-${week}`}>
+      <div>
+        <p>Неделя {week}</p>
+        <h4 id={`mental-week-title-${week}`}>{title}</h4>
+        <p className="mental-week-workshops-note">{header.intro}</p>
+        <nav aria-label={`Дни недели ${week}`}>
+          {days.map((day) => <a key={day.n} href={`#mental-day-${day.n}`}><span aria-hidden="true">{mentalWorkshopScenes[day.n].icon}</span> День {day.n}</a>)}
+          <button type="button" onClick={() => onReport(week)}>Итог недели</button>
+        </nav>
+      </div>
+      <Image src={`/images/mental/${header.file}`} alt="" width={1120} height={747} sizes="(max-width: 640px) 100vw, 40vw" />
+    </div>
   );
 }
 
@@ -182,39 +211,63 @@ function DaySection({ day, doneSet, unlocked, freeSlugs, onOpen, onLocked }) {
   );
 }
 
-export function MentalLessons({ hasSubscription = false }) {
+export function MentalLessons({ hasSubscription = false, progressOwner }) {
   const [band, setBand] = useState('7-10');
-  const [doneSet, setDoneSet] = useState(() => new Set());
+  const [progress, setProgress] = useState(() => ({ done: new Set(), reviews: {} }));
   const [active, setActive] = useState(null);
+  const [lessonRun, setLessonRun] = useState(0);
+  const [showReport, setShowReport] = useState(false);
+  const [reportWeek, setReportWeek] = useState(2);
+  const progressRef = useRef(progress);
+  const uploadQueue = useRef(Promise.resolve());
+  const { done: doneSet, reviews } = progress;
+  const doneKey = progressOwner ? `${STORAGE_DONE}:${progressOwner}` : STORAGE_DONE;
+  const reviewKey = `${STORAGE_REVIEWS}:${progressOwner ?? 'guest'}`;
+
+  const updateProgress = useCallback((next) => {
+    progressRef.current = next;
+    setProgress(next);
+    saveProgress(doneKey, reviewKey, next);
+  }, [doneKey, reviewKey]);
+
+  const syncProgress = useCallback(({ done, reviews: mentalReviews }, selectedBand) => {
+    uploadQueue.current = uploadQueue.current.then(() => fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ direction: 'mentalnaya-arifmetika', completedItems: [...done], meta: { mentalReviews, band: selectedBand } }),
+    })).catch(() => {});
+  }, []);
 
   useEffect(() => {
-    let localArr = [];
+    let cancelled = false;
     try {
       const savedBand = localStorage.getItem(STORAGE_BAND);
       if (savedBand && mentalAgeBands.some((b) => b.key === savedBand)) setBand(savedBand);
-      localArr = JSON.parse(localStorage.getItem(STORAGE_DONE) || '[]');
-      if (Array.isArray(localArr)) setDoneSet(new Set(localArr));
+      const ids = JSON.parse(localStorage.getItem(doneKey) ?? localStorage.getItem(STORAGE_DONE) ?? '[]');
+      const done = new Set(Array.isArray(ids) ? ids : []);
+      let reviews = {};
+      try {
+        reviews = mergeMentalReviews(null, JSON.parse(localStorage.getItem(reviewKey) || '{}'));
+      } catch {}
+      updateProgress({ done, reviews });
     } catch {}
     fetch('/api/progress?direction=mentalnaya-arifmetika')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!data?.authenticated) return;
+        if (cancelled || !data?.authenticated) return;
         const remote = Array.isArray(data.progress?.completedItems) ? data.progress.completedItems : [];
-        const merged = Array.from(new Set([...(Array.isArray(localArr) ? localArr : []), ...remote]));
-        setDoneSet(new Set(merged));
-        try {
-          localStorage.setItem(STORAGE_DONE, JSON.stringify(merged));
-        } catch {}
-        if (merged.length > remote.length) {
-          fetch('/api/progress', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ direction: 'mentalnaya-arifmetika', completedItems: merged }),
-          }).catch(() => {});
-        }
+        const remoteReviews = mergeMentalReviews(null, data.progress?.meta?.mentalReviews);
+        const current = progressRef.current;
+        const next = {
+          done: new Set([...current.done, ...remote]),
+          reviews: mergeMentalReviews(remoteReviews, current.reviews),
+        };
+        updateProgress(next);
+        if (next.done.size > remote.length || Object.entries(next.reviews).some(([slug, review]) => remoteReviews[slug] !== review)) syncProgress(next);
       })
       .catch(() => {});
-  }, []);
+    return () => { cancelled = true; };
+  }, [doneKey, reviewKey, syncProgress, updateProgress]);
 
   function selectBand(key) {
     reachGoal('mental_age_select', { age_band: key });
@@ -224,26 +277,25 @@ export function MentalLessons({ hasSubscription = false }) {
     } catch {}
   }
 
-  function markDone(slug) {
+  function markDone(slug, result, signature) {
     reachGoal('mental_lesson_complete', { lesson: slug, age_band: band });
-    setDoneSet((prev) => {
-      const next = new Set(prev);
-      next.add(slug);
-      const arr = [...next];
-      try {
-        localStorage.setItem(STORAGE_DONE, JSON.stringify(arr));
-      } catch {}
-      fetch('/api/progress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ direction: 'mentalnaya-arifmetika', completedItems: arr, meta: { band } }),
-      }).catch(() => {});
-      return next;
-    });
+    const current = progressRef.current;
+    const next = {
+      done: new Set([...current.done, slug]),
+      reviews: result ? mergeMentalReviews(current.reviews, { [slug]: `${Date.now()}:${result}${signature ? `:${signature}` : ''}` }) : current.reviews,
+    };
+    updateProgress(next);
+    syncProgress(next, band);
   }
 
   const days = useMemo(() => mentalLessonsByDay(), []);
   const daysByN = useMemo(() => new Map(days.map((d) => [d.n, d])), [days]);
+  const weeks = WEEK_TITLES.map((title, index) => ({
+    week: index + 1, title, days: days.filter((day) => day.n > index * DAYS_PER_WEEK && day.n <= (index + 1) * DAYS_PER_WEEK),
+  }));
+  const publishedWeeks = weeks.filter((week) => week.days.length);
+  const reportWeeks = publishedWeeks.filter(({ week }) => WORKSHOP_HEADERS[week]).map(({ week }) => week);
+  const plannedWeeks = weeks.filter((week) => !week.days.length);
   const activeBand = mentalAgeBands.find((b) => b.key === band) ?? mentalAgeBands[1];
   // Бесплатный маршрут: 5 подготовительных уроков и 3 урока на абакусе.
   // Остальное (в т.ч. день 2 и дальше) — по подписке. Позиция важнее флага free в данных.
@@ -257,6 +309,8 @@ export function MentalLessons({ hasSubscription = false }) {
   }, [daysByN]);
   const unlocked = (l) => freeSlugs.has(l.slug) || hasSubscription;
   const orderedLessons = useMemo(() => days.flatMap((d) => d.lessons), [days]);
+  const formulaProgress = useMemo(() => summarizeFormulaPractice(orderedLessons, reviews), [orderedLessons, reviews]);
+  const flashPace = useMemo(() => flashPaceFor(orderedLessons, reviews), [orderedLessons, reviews]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const playable = useMemo(() => orderedLessons.filter(unlocked), [orderedLessons, hasSubscription]);
   const doneCount = orderedLessons.filter((l) => doneSet.has(l.slug)).length;
@@ -264,7 +318,17 @@ export function MentalLessons({ hasSubscription = false }) {
 
   function nextAfter(lesson) {
     const idx = playable.findIndex((l) => l.slug === lesson.slug);
-    return idx >= 0 ? playable[idx + 1] : undefined;
+    if (idx < 0) return undefined;
+    const later = playable.slice(idx + 1);
+    if (lesson.reviewSignature && !lesson.core) return later.find((item) => item.day === lesson.day && !item.core);
+    return later.find((item) => !item.reviewSignature || item.core);
+  }
+
+  function openWeekReport(week) {
+    setActive(null);
+    setReportWeek(week);
+    setShowReport(true);
+    document.getElementById('mental-lessons-start')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   function goSubscribe() {
@@ -274,7 +338,7 @@ export function MentalLessons({ hasSubscription = false }) {
 
   function openLesson(lesson) {
     reachGoal('mental_lesson_start', { lesson: lesson.slug, age_band: band, free: freeSlugs.has(lesson.slug) });
-    setActive(lesson);
+    setActive(selectWarmup(lesson, formulaProgress));
   }
 
   return (
@@ -319,7 +383,7 @@ export function MentalLessons({ hasSubscription = false }) {
             <p className="section-kicker">Путь счетовода · {activeBand.label}</p>
             <h3 className="mt-2 font-display text-2xl font-extrabold text-ink">От первой бусины к счёту в уме</h3>
             <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-ink/60">
-              Месяц — это 20 учебных дней, 200 игровых миссий и более 1 000 заданий. Каждый день содержит 10 разных миссий примерно по 5 действий. Перед стартом можно пройти 10 необязательных разминок «Ступени 0».
+              Сейчас доступны {days.filter((day) => day.n > 0).length} учебных дней. В каждом дне 10 игровых миссий. Перед стартом можно пройти 10 необязательных разминок «Ступени 0».
             </p>
             <p className="mt-2 max-w-2xl rounded-xl bg-brand-blue/8 px-3 py-2 text-xs font-bold leading-5 text-brand-blue">
               💡 {activeBand.hint}
@@ -335,47 +399,83 @@ export function MentalLessons({ hasSubscription = false }) {
         </div>
       </div>
 
-      <div id="mental-lessons-start" className="mental-days-list scroll-mt-28">
-        {daysByN.has(0) && (
-          <DaySection
-            day={daysByN.get(0)}
+      <div id="mental-lessons-start" className="mt-6 scroll-mt-28">
+        <div className="flex flex-wrap gap-2" aria-label="Разделы курса">
+          <button type="button" aria-pressed={!showReport} onClick={() => setShowReport(false)} className="rounded-xl border border-brand-blue/20 bg-white px-4 py-2 text-sm font-extrabold text-ink aria-pressed:border-brand-blue aria-pressed:bg-brand-blue/10">Карта уроков</button>
+          <button type="button" aria-pressed={showReport} onClick={() => setShowReport(true)} className="rounded-xl border border-brand-blue/20 bg-white px-4 py-2 text-sm font-extrabold text-ink aria-pressed:border-brand-blue aria-pressed:bg-brand-blue/10">Итог для родителей</button>
+        </div>
+        {showReport ? (
+          <MentalParentReport
+            days={weeks[reportWeek - 1].days}
+            week={reportWeek}
+            availableWeeks={reportWeeks}
+            onWeekChange={setReportWeek}
+            reviews={reviews}
             doneSet={doneSet}
-            unlocked={unlocked}
-            freeSlugs={freeSlugs}
-            onOpen={openLesson}
-            onLocked={goSubscribe}
+            onRepeat={(lesson) => unlocked(lesson) ? openLesson(lesson) : goSubscribe()}
           />
+        ) : (
+          <div className="mental-days-list">
+            <nav aria-label="Недели курса" className="flex flex-wrap gap-2">
+              {publishedWeeks.map(({ week }) => (
+                <a key={week} href={`#mental-week-${week}`} className="rounded-xl bg-brand-blue/10 px-4 py-2 text-sm font-extrabold text-brand-blue hover:bg-brand-blue/15">Неделя {week} ↓</a>
+              ))}
+            </nav>
+            {daysByN.has(0) && (
+              <DaySection
+                day={daysByN.get(0)}
+                doneSet={doneSet}
+                unlocked={unlocked}
+                freeSlugs={freeSlugs}
+                onOpen={openLesson}
+                onLocked={goSubscribe}
+              />
+            )}
+            {publishedWeeks.map(({ week, title, days }) => (
+              <section id={`mental-week-${week}`} key={week} className="scroll-mt-28 space-y-6" aria-labelledby={`mental-week-title-${week}`}>
+                {WORKSHOP_HEADERS[week] ? (
+                  <WorkshopWeekBanner week={week} title={title} days={days} header={WORKSHOP_HEADERS[week]} onReport={openWeekReport} />
+                ) : <h4 id={`mental-week-title-${week}`} className="font-display text-xl font-extrabold text-ink sm:text-2xl">Неделя {week} · {title}</h4>}
+                {days.map((day) => mentalWorkshopScenes[day.n] ? (
+                  <MentalWorkshopDay
+                    key={day.n}
+                    day={day}
+                    scene={mentalWorkshopScenes[day.n]}
+                    guide={mentalDayGuides[day.n]}
+                    doneSet={doneSet}
+                    unlocked={unlocked}
+                    openLesson={openLesson}
+                    onLocked={goSubscribe}
+                  />
+                ) : (
+                  <DaySection
+                    key={day.n}
+                    day={day}
+                    doneSet={doneSet}
+                    unlocked={unlocked}
+                    freeSlugs={freeSlugs}
+                    onOpen={openLesson}
+                    onLocked={goSubscribe}
+                  />
+                ))}
+                {week < weeks.length && <WeekendPause week={week} />}
+              </section>
+            ))}
+            <NextWeeksPreview weeks={plannedWeeks} />
+          </div>
         )}
-        {Array.from({ length: 5 }).map((_, dayIndex) => {
-          const dayNumber = dayIndex + 1;
-          const day = daysByN.get(dayNumber);
-          return (
-            <div key={dayNumber} className="space-y-8">
-              {day ? (
-                <DaySection
-                  day={day}
-                  doneSet={doneSet}
-                  unlocked={unlocked}
-                  freeSlugs={freeSlugs}
-                  onOpen={openLesson}
-                  onLocked={goSubscribe}
-                />
-              ) : null}
-              {dayNumber === 5 && <WeekendPause week={1} />}
-            </div>
-          );
-        })}
-        <NextWeeksPreview />
       </div>
 
       {active && (
         <MentalLessonPlayer
-          key={active.slug}
+          key={`${active.slug}-${lessonRun}`}
           lesson={active}
           nextLesson={nextAfter(active)}
-          paceFactor={activeBand.paceFactor}
+          paceFactor={activeBand.paceFactor * (active.reviewSignature ? flashPace : 1)}
           onComplete={markDone}
-          onNext={() => setActive(nextAfter(active) ?? null)}
+          onRepeat={() => setLessonRun((run) => run + 1)}
+          onSeeReport={() => openWeekReport(Math.ceil(active.day / DAYS_PER_WEEK))}
+          onNext={() => { const next = nextAfter(active); if (next) openLesson(next); }}
           onClose={() => setActive(null)}
           showUpgrade={!hasSubscription && !nextAfter(active)}
         />

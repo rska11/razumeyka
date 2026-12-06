@@ -50,4 +50,10 @@
 - Сборка: OK (2026-12-06, 65 страниц, статья в SSG).
 - Локальная проверка :3000: OK (200, инфографики, SVG, sitemap, JSON-LD).
 - Коммит: точечный (6 файлов статьи + заметка), не через `publish-site.ps1` — скрипт сделал бы `git add -- school-next` и забрал бы чужой незавершённый speed-reading WIP (untracked `private/`, `app/speed-reading-pilot/review/` и др.).
-- Публикация: (заполняется: hash, subtree, push, деплой, live-проверка znayton.ru)
+- Публикация: завершена 2026-12-06.
+  - Инцидент: коммит владельца `a78ccf9` (17:30 МСК) перезаписал `data/blog.js` целиком — удалены статья, 3 SVG, строки slug в двух картах и эта заметка; чужой экспорт затёр деплой, на prod был 404.
+  - Восстановление: точечный коммит `b815f79` поверх `b38d32d` (чужие коммиты не откатывались; 7 файлов, 466 insertions — идентично первому коммиту `7c9cf61`).
+  - Subtree split: `f328576`; push `razumeyka-export -> main` (935e62e..f328576).
+  - Деплой: `bash /var/www/razumeyka/deploy/update.sh` — ✅ без простоя, BUILD_ID `V5Iy7iRSfLVyG6FZUcOMO`.
+  - Live znayton.ru: статья 200, /blog — статья в списке, 3 SVG 200, sitemap содержит URL, JSON-LD BlogPosting/FAQPage/BreadcrumbList.
+- Переобход: `recrawlQueued=false` (отправка на переобход — отдельный процесс; индексация не гарантируется).

@@ -128,6 +128,7 @@ export const directionsData = [
   {
     slug: 'speed-reading',
     title: 'Скорочтение',
+    trialHref: '/speed-reading-pilot#uroki',
     seoTitle: 'Скорочтение для детей онлайн',
     seoDescription:
       'Скорочтение для детей онлайн на платформе «Знайтон»: читаем быстрее и понимаем прочитанное. Самостоятельные уроки-игры, первые уроки бесплатно.',

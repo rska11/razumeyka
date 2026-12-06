@@ -39,10 +39,11 @@ const courses = [
   },
   {
     slug: 'speed-reading',
-    description: 'Скорость чтения и понимание текста.',
-    links: [['О направлении', '/speed-reading']],
-    tone: 'violet',
-    button: 'violet',
+    description: 'Читаем детективные истории, ищем улики и проверяем, что поняли. Три урока бесплатно.',
+    age: '1–3 классы',
+    action: 'Попробовать скорочтение',
+    tone: 'peach',
+    button: 'orange',
   },
   {
     slug: 'languages',
@@ -60,7 +61,7 @@ const courses = [
   },
 ].map((course) => {
   const direction = directionsData.find((item) => item.slug === course.slug);
-  const href = course.href ?? direction?.href ?? '/' + course.slug;
+  const href = course.href ?? direction?.trialHref ?? direction?.href ?? '/' + course.slug;
   return {
     ...direction,
     ...course,
@@ -92,7 +93,7 @@ export function Directions() {
           {openCourses.map((course) => (
             <article key={course.href} className={'home-course home-course-' + course.tone}>
               <div className="home-course-image">
-                <Image src={course.image} alt="" fill sizes="(min-width: 1150px) 400px, (min-width: 700px) 33vw, 92vw" />
+                <Image src={course.image} alt="" fill sizes="(min-width: 1150px) 23vw, (min-width: 760px) 46vw, 92vw" />
                 {course.age && <span className="home-course-age">{course.age}</span>}
                 <span className="home-course-icon"><Icon name={course.icon} /></span>
               </div>

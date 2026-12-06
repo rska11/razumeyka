@@ -539,7 +539,7 @@
 
 .home-course-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(13px, 2vw, 26px);
 }
 
@@ -696,7 +696,7 @@
 
 .home-upcoming-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 4px 13px 13px;
 }
@@ -1445,6 +1445,12 @@
 
   .home-desktop-break {
     display: none;
+  }
+}
+
+@media (760px <= width < 1150px) {
+  .home-course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

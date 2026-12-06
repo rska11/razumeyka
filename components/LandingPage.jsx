@@ -113,7 +113,7 @@ export function LandingPage({ landing }) {
                   ))}
                 </div>
                 <div className="mt-8 flex flex-wrap gap-4">
-                  <a href="/risovanie" className="primary-btn">Начать бесплатно</a>
+                  <a href={landing.trialHref ?? '/risovanie'} className="primary-btn">Начать бесплатно</a>
                   <Link href="/" className="secondary-btn">Все направления</Link>
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold text-ink/56">
@@ -391,6 +391,11 @@ export function LandingPage({ landing }) {
                     <Link href="/igry" className={`font-extrabold ${a.text} underline underline-offset-2`}>Игровой зал</Link>.
                   </p>
                 </div>
+              ) : landing.trialHref ? (
+                <div className={`${PC} p-8 text-center`}>
+                  <p className="text-lg font-extrabold text-ink">Три бесплатных урока</p>
+                  <a href={landing.trialHref} className="primary-btn mt-5 w-full">Начать бесплатно</a>
+                </div>
               ) : (
                 <div className={`${PC} p-8 text-center`}>
                   <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-ink/44">Полный доступ</p>
@@ -445,7 +450,7 @@ export function LandingPage({ landing }) {
             <div className="overflow-hidden rounded-[26px] bg-night p-10 text-center text-porcelain shadow-color sm:p-16">
               <h2 className="font-display text-3xl font-black text-white sm:text-5xl">Попробуйте — это ни к чему не обязывает</h2>
               <p className="mx-auto mt-4 max-w-xl text-lg font-medium text-porcelain/80">Первые уроки бесплатны и без карты: ребёнок занимается сам, а вы смотрите результат. Понравится — откроете полный доступ.</p>
-              <a href="/risovanie" className="mt-8 inline-flex rounded-full bg-gold-300 px-9 py-4 text-base font-extrabold text-night transition hover:-translate-y-0.5 hover:bg-white">Начать бесплатно</a>
+              <a href={landing.trialHref ?? '/risovanie'} className="mt-8 inline-flex rounded-full bg-gold-300 px-9 py-4 text-base font-extrabold text-night transition hover:-translate-y-0.5 hover:bg-white">Начать бесплатно</a>
             </div>
           </div>
         </section>

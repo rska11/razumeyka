@@ -85,6 +85,7 @@ function directionToLanding(d) {
     description: d.seoDescription ?? d.offer,
     emoji: d.emoji,
     theme: d.theme ?? 'blue',
+    trialHref: d.trialHref,
     image: d.image,
     intro: d.landingIntro ?? [d.offer].filter(Boolean),
     stats: d.stats,

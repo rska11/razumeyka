@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" role="img" aria-labelledby="title desc">
+  <title id="title">Что печатать в каждом направлении подготовки к школе</title>
+  <desc id="desc">Шесть карточек: счёт, письмо, чтение, внимание, логика, речь. В каждой — что напечатать на листе А4 и как проверить результат.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1440" y2="810" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F2F6FF"/>
+      <stop offset="1" stop-color="#E4E9FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="810" rx="32" fill="url(#bg)"/>
+  <circle cx="1340" cy="100" r="130" fill="#F05A87" opacity="0.06"/>
+  <circle cx="100" cy="720" r="110" fill="#7257E8" opacity="0.07"/>
+  <g font-family="Arial,sans-serif">
+    <text x="96" y="104" font-size="52" font-weight="800" fill="#07152F">Что печатать в каждом направлении</text>
+    <text x="96" y="148" font-size="26" fill="#4A5878">Шесть листов А4 на неделю: одно задание — один лист, крупный шрифт</text>
+    <g>
+      <rect x="96" y="190" width="396" height="270" rx="26" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="152" cy="250" r="26" fill="#246BFD"/>
+      <text x="152" y="260" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">1</text>
+      <text x="200" y="260" font-size="32" font-weight="800" fill="#07152F">Счёт</text>
+      <text x="136" y="316" font-size="24" fill="#33415C">10 примеров до 10 —</text>
+      <text x="136" y="352" font-size="24" fill="#33415C">строка пример, строка ответа</text>
+      <line x1="136" y1="380" x2="452" y2="380" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="136" y="418" font-size="22" fill="#4A5878">Проверка: все 10 ответов верны</text>
+      <rect x="522" y="190" width="396" height="270" rx="26" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="578" cy="250" r="26" fill="#7257E8"/>
+      <text x="578" y="260" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">2</text>
+      <text x="626" y="260" font-size="32" font-weight="800" fill="#07152F">Письмо</text>
+      <text x="562" y="316" font-size="24" fill="#33415C">Слово в клетках — образец</text>
+      <text x="562" y="352" font-size="24" fill="#33415C">сверху, 4 пустые строки ниже</text>
+      <line x1="562" y1="380" x2="878" y2="380" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="562" y="418" font-size="22" fill="#4A5878">Проверка: буква в своей клетке</text>
+      <rect x="948" y="190" width="396" height="270" rx="26" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="1004" cy="250" r="26" fill="#F05A87"/>
+      <text x="1004" y="260" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">3</text>
+      <text x="1052" y="260" font-size="32" font-weight="800" fill="#07152F">Чтение</text>
+      <text x="988" y="316" font-size="24" fill="#33415C">Слоги-карточки на ленте:</text>
+      <text x="988" y="352" font-size="24" fill="#33415C">МА · МА · ДО · М · МИ · Ш · КА</text>
+      <line x1="988" y1="380" x2="1304" y2="380" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="988" y="418" font-size="22" fill="#4A5878">Проверка: слово прочитано вслух</text>
+      <rect x="96" y="490" width="396" height="270" rx="26" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="152" cy="550" r="26" fill="#246BFD"/>
+      <text x="152" y="560" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">4</text>
+      <text x="200" y="560" font-size="32" font-weight="800" fill="#07152F">Внимание</text>
+      <text x="136" y="616" font-size="24" fill="#33415C">Две одинаковые картинки</text>
+      <text x="136" y="652" font-size="24" fill="#33415C">с 5 отличиями рядом</text>
+      <line x1="136" y1="680" x2="452" y2="680" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="136" y="718" font-size="22" fill="#4A5878">Проверка: 5 отличий отмечено</text>
+      <rect x="522" y="490" width="396" height="270" rx="26" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="578" cy="550" r="26" fill="#7257E8"/>
+      <text x="578" y="560" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">5</text>
+      <text x="626" y="560" font-size="32" font-weight="800" fill="#07152F">Логика</text>
+      <text x="562" y="616" font-size="24" fill="#33415C">Три ряда фигур: круг,</text>
+      <text x="562" y="652" font-size="24" fill="#33415C">квадрат, треугольник + пропуски</text>
+      <line x1="562" y1="680" x2="878" y2="680" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="562" y="718" font-size="22" fill="#4A5878">Проверка: ряды дополнены</text>
+      <rect x="948" y="490" width="396" height="270" rx="26" fill="#FFFFFF" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <circle cx="1004" cy="550" r="26" fill="#F05A87"/>
+      <text x="1004" y="560" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">6</text>
+      <text x="1052" y="560" font-size="32" font-weight="800" fill="#07152F">Речь</text>
+      <text x="988" y="616" font-size="24" fill="#33415C">Одна картинка с ситуацией</text>
+      <text x="988" y="652" font-size="24" fill="#33415C">и вопросы: кто? что? где?</text>
+      <line x1="988" y1="680" x2="1304" y2="680" stroke="#07152F" stroke-opacity="0.08" stroke-width="2"/>
+      <text x="988" y="718" font-size="22" fill="#4A5878">Проверка: 4–6 связных фраз</text>
+    </g>
+  </g>
+</svg>

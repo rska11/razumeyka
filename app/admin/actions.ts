@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { setAuthDisabled } from "@/lib/settings";
-import { DIRECTIONS, extendAccess, isDirectionSlug, type DirectionSlug } from "@/lib/subscription";
+import { ACCESS_DIRECTIONS, extendAccess, isAccessDirectionSlug } from "@/lib/subscription";
 
 export async function toggleAuth(formData: FormData) {
   const session = await getAdminSession();
@@ -23,6 +23,7 @@ function revalidateAccessPages() {
   revalidatePath("/risovanie");
   revalidatePath("/mentalnaya-arifmetika");
   revalidatePath("/cabinet");
+  revalidatePath("/speed-reading-pilot");
 }
 
 /** Разблокировать все уроки ТОЛЬКО себе (текущему админу) — для проверки. Доступ на год по всем направлениям. */
@@ -31,7 +32,7 @@ export async function unlockAllForMe() {
   if (!session?.user?.id) return; // только админ, только себе
   const until = new Date();
   until.setFullYear(until.getFullYear() + 1);
-  for (const direction of Object.keys(DIRECTIONS) as DirectionSlug[]) {
+  for (const direction of Object.keys(ACCESS_DIRECTIONS)) {
     await prisma.access.upsert({
       where: { userId_direction: { userId: session.user.id, direction } },
       create: { userId: session.user.id, direction, until },
@@ -57,7 +58,7 @@ export async function grantAccessToUser(formData: FormData) {
   const userId = String(formData.get("userId") ?? "");
   const direction = String(formData.get("direction") ?? "");
   const months = Math.max(1, Math.min(12, Number(formData.get("months")) || 1));
-  if (!userId || !isDirectionSlug(direction)) return;
+  if (!userId || !isAccessDirectionSlug(direction)) return;
 
   await extendAccess(userId, direction, months);
   revalidateAccessPages();
@@ -70,7 +71,7 @@ export async function revokeAccessFromUser(formData: FormData) {
 
   const userId = String(formData.get("userId") ?? "");
   const direction = String(formData.get("direction") ?? "");
-  if (!userId || !isDirectionSlug(direction)) return;
+  if (!userId || !isAccessDirectionSlug(direction)) return;
 
   await prisma.access.deleteMany({ where: { userId, direction } });
   revalidateAccessPages();

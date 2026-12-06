@@ -13,7 +13,7 @@ export function Stars({ count }) {
   </span>;
 }
 
-export function FluencyResult({ passes, wordCount }) {
+export function FluencyResult({ passes, wordCount, meaningClear = false }) {
   if (!passes?.length || !wordCount) return null;
   const first = passes[0];
   const last = passes.at(-1);
@@ -36,7 +36,7 @@ export function FluencyResult({ passes, wordCount }) {
         </li>)}
       </ol>
       <p>{change}</p>
-      {last < first && <p className="srp-technique-star">★ Звезда за технику</p>}
+      {meaningClear && <p className="srp-technique-star">★ Звезда за понятное чтение</p>}
     </div>
   );
 }
@@ -51,8 +51,8 @@ export function PaceResult({ record, total }) {
         <div><dt>Темп вслух</dt><dd>{speed ?? '—'} <small>слов/мин</small></dd><span>Слов в тексте — {record.wordCount} · {decimal.format(record.seconds)} с</span></div>
         <div><dt>Понимание</dt><dd>{record.correct}<small> / {total}</small></dd><span>верных ответов</span></div>
       </dl>
-      {record.firstAttempt && <p className="srp-task-prompt">Первый замер сохранён. В следующий раз сможешь сравнить темп со своим результатом.</p>}
-      {record.reread && <p className="srp-task-prompt">Текст читался не с первого раза, поэтому темп может быть чуть выше обычного.</p>}
+      {record.firstAttempt && !record.reread && <p className="srp-task-prompt">Первый замер сохранён. В следующий раз сможешь сравнить темп со своим результатом.</p>}
+      {record.reread && <p className="srp-task-prompt">Повторное чтение. Этот текст уже открывался перед замером.</p>}
       {gain > 0 && record.correct >= 2 && <p className="srp-record">Темп вырос на {gain}% по сравнению с прошлым чтением этого текста.</p>}
     </div>
   );
@@ -61,7 +61,7 @@ export function PaceResult({ record, total }) {
 export function PaceHistory({ measurements, grade }) {
   if (!measurements.length) return null;
   const benchmark = readingBenchmarks[grade];
-  const firstEligible = measurements.filter((item) => item.correct >= 2 && item.completedAt)
+  const firstEligible = measurements.filter((item) => item.reread === false && item.correct >= 2 && item.completedAt)
     .sort((a, b) => a.completedAt - b.completedAt)[0];
   const month = monthlyReadingTarget(grade, firstEligible);
   const marker = month ?? benchmark;
@@ -71,20 +71,20 @@ export function PaceHistory({ measurements, grade }) {
   return (
     <section className="srp-history" aria-labelledby="srp-history-title">
       <h3 id="srp-history-title">Темп и понимание по урокам</h3>
-      <p>Показаны первые замеры на незнакомых текстах. Тексты и жанры различаются, поэтому смотри на темп вместе с пониманием. {best > 0 && `Лучший темп при двух верных ответах или больше — ${best} слов/мин.`}</p>
+      <p>Для каждого урока показан первый сохранённый замер на незнакомом тексте, если он есть. Тексты и жанры различаются, поэтому смотри на темп вместе с пониманием. {best > 0 && `Лучший темп при двух верных ответах или больше — ${best} слов/мин.`}</p>
       <ol>
         {measurements.map((item) => {
           const speed = wordsPerMinute(item.wordCount, item.seconds);
           return (
             <li key={item.stepId}>
-              <span>{item.title}</span>
+              <span>{item.title}<small className="block">{item.reread === true ? 'Повторное чтение' : item.reread === false ? 'Первое чтение' : 'Тип попытки не записан'}</small></span>
               <div className="srp-history-track" aria-hidden="true"><i style={{ width: `${speed / max * 100}%` }} /><span style={{ left: `${marker / max * 100}%` }} /></div>
               <strong>{speed} слов/мин · {item.correct}/{item.total}</strong>
             </li>
           );
         })}
       </ol>
-      {month !== null && <p>Вертикальная отметка — личная цель к концу этого месяца, {month} слов/мин. Она рассчитана от первого замера до конца учебного года.</p>}
+      {month !== null && <p>Вертикальная отметка — личная цель к концу этого месяца, {month} слов/мин. Она рассчитана по первому замеру на незнакомом тексте с двумя верными ответами или больше.</p>}
       <p>{month === null ? 'Вертикальная отметка — ориентир' : 'Ориентир'} к концу {grade}-го класса — от {benchmark} слов/мин при осознанном чтении вслух. <a href={benchmarkSource} target="_blank" rel="noreferrer">Федеральная программа</a>.</p>
       <p>Темп рассчитан по времени. Сайт не проверяет пропуски и произношение.</p>
     </section>
@@ -102,8 +102,8 @@ function BonusClue({ bonus, earned, onEarn }) {
       <h3>{bonus.title}</h3>
       {earned ? <p className="srp-record" role="status">{bonus.clue}</p> : read ? <>
         <p className="srp-question">{bonus.question}</p>
-        <Options options={bonus.options} selected={selected} onPick={setSelected} />
-        {tried && <p className="srp-lab-feedback" role="status">{bonus.hint}</p>}
+        <Options options={bonus.options} selected={selected} onPick={(option) => { setSelected(option); setTried(false); }} />
+        {tried && <p className="srp-lab-feedback" data-tone="error" role="status"><strong>Пока неверно.</strong> {bonus.hint}</p>}
         <div className="srp-actions">
           <Button disabled={!selected} onClick={() => selected === bonus.correct ? onEarn() : setTried(true)}>Проверить ответ</Button>
           <Button secondary onClick={() => { setRead(false); setSelected(''); setTried(false); }}>Перечитать</Button>
@@ -117,7 +117,15 @@ function BonusClue({ bonus, earned, onEarn }) {
   );
 }
 
-export function Reward({ lesson, award, checkpoint, record, streak, lastLesson, bonusEarned, onBonus, onContinue, onReport }) {
+export function Reward({ lesson, award, checkpoint, record, streak, lastLesson, freeLessonsComplete, weekComplete, bonusContent, bonusEarned, onBonus, onContinue, onReport }) {
+  const isFreeFinale = lesson.number === 3;
+  const isWeekFinale = lesson.number === 5;
+  const title = weekComplete ? 'Первая неделя завершена!'
+    : isWeekFinale ? 'Дело синего зонта раскрыто!'
+      : isFreeFinale && freeLessonsComplete ? 'Три первых дела раскрыты!' : 'Улика найдена!';
+  const nextLabel = weekComplete ? 'К итогу первой недели'
+    : lastLesson && isFreeFinale && freeLessonsComplete ? 'Посмотреть итог трёх дел'
+      : lastLesson ? 'Открыть дневник' : lesson.number === 3 ? 'К делу «След на обороте»' : 'Следующее дело';
   return (
     <section className="srp-reward" aria-labelledby="srp-reward-title" tabIndex={-1}>
       <div className="srp-reward-art">
@@ -125,17 +133,20 @@ export function Reward({ lesson, award, checkpoint, record, streak, lastLesson, 
       </div>
       <div className="srp-reward-copy">
         <p className="srp-eyebrow">Дневник сыщика · дело {lesson.number}</p>
-        <h2 id="srp-reward-title">Улика найдена!</h2>
+        <h2 id="srp-reward-title">{title}</h2>
         <Stars count={award.stars} />
         {award.techniqueStar && <p className="srp-technique-star">★ Звезда за технику</p>}
         <p className="srp-clue"><Icon name="spark" className="h-5 w-5" />{lesson.reward.clue}</p>
         {award.badge && <p className="srp-badge-line">Значок «{lesson.reward.badge}»</p>}
+        {isFreeFinale && freeLessonsComplete && <p>Ты прошёл путь от записки под зонтом до конверта со звездой. По дороге сыщики сверили расписание и выяснили, кому передать конверт.</p>}
         <p>{lesson.reward.hook}</p>
+        {lastLesson && isFreeFinale && <p>В полном курсе сыщики выяснят, какую витрину открывает ключ.</p>}
         {record && <PaceResult record={record} total={checkpoint.questions.length} />}
-        {lesson.bonus && <BonusClue bonus={lesson.bonus} earned={bonusEarned} onEarn={onBonus} />}
+        {bonusContent || (lesson.bonus && <BonusClue bonus={lesson.bonus} earned={bonusEarned} onEarn={onBonus} />)}
         {streak > 0 && <p className="srp-badge-line">Дней подряд с занятиями — {streak}</p>}
         <div className="srp-actions">
-          <Button onClick={onContinue}>{lastLesson ? 'Открыть дневник' : 'Следующее дело'} <Icon name="arrow" className="h-5 w-5" /></Button>
+          <Button onClick={onContinue}>{nextLabel} <Icon name="arrow" className="h-5 w-5" /></Button>
+          {lastLesson && isFreeFinale && <a className="srp-secondary" href="#programma">Посмотреть продолжение</a>}
           {!lastLesson && <Button secondary onClick={onReport}>Открыть дневник</Button>}
         </div>
       </div>

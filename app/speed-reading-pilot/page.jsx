@@ -2,6 +2,7 @@
 import { speedReadingPilot } from '@/data/speed-reading-pilot.js';
 import { Header } from '@/components/Header.jsx';
 import { Footer } from '@/components/Footer.jsx';
+import { getReadingAccess } from '@/lib/speed-reading-access';
 import './pilot.css';
 
 export const metadata = {
@@ -10,11 +11,14 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function SpeedReadingPilotPage() {
+export default async function SpeedReadingPilotPage() {
+  const { canContinue, signedIn } = await getReadingAccess();
+  const continuation = canContinue
+    ? (await import('@/data/speed-reading-week-one.js')).weekOneReview : undefined;
   return (
     <>
       <Header focused primaryHref="#uroki" primaryLabel="К урокам" />
-      <SpeedReadingPilot />
+      <SpeedReadingPilot continuation={continuation} signedIn={signedIn} />
       <Footer />
     </>
   );

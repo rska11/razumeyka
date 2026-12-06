@@ -118,7 +118,18 @@ export function directionFromReturnTo(returnTo: string): DirectionSlug | null {
   return null;
 }
 
-export async function getAccessUntil(userId: string, direction: DirectionSlug): Promise<Date | null> {
+export const ACCESS_DIRECTIONS = {
+  ...DIRECTIONS,
+  'speed-reading': { path: '/speed-reading-pilot', title: 'Скорочтение' },
+} as const;
+
+export type AccessDirectionSlug = keyof typeof ACCESS_DIRECTIONS;
+
+export function isAccessDirectionSlug(value: string): value is AccessDirectionSlug {
+  return Object.hasOwn(ACCESS_DIRECTIONS, value);
+}
+
+export async function getAccessUntil(userId: string, direction: AccessDirectionSlug): Promise<Date | null> {
   const access = await prisma.access.findUnique({
     where: { userId_direction: { userId, direction } },
     select: { until: true },
@@ -126,7 +137,7 @@ export async function getAccessUntil(userId: string, direction: DirectionSlug): 
   return access?.until ?? null;
 }
 
-export async function hasActiveAccess(userId: string, direction: DirectionSlug): Promise<boolean> {
+export async function hasActiveAccess(userId: string, direction: AccessDirectionSlug): Promise<boolean> {
   const until = await getAccessUntil(userId, direction);
   return Boolean(until && until.getTime() > Date.now());
 }
@@ -146,7 +157,7 @@ export async function getAccessMap(userId: string): Promise<Record<DirectionSlug
  * Продлить доступ к направлению на N месяцев от текущей даты окончания
  * (или от сегодня, если истёк/не было). Upsert одной записи Access.
  */
-export async function extendAccess(userId: string, direction: DirectionSlug, months: number): Promise<void> {
+export async function extendAccess(userId: string, direction: AccessDirectionSlug, months: number): Promise<void> {
   const existing = await prisma.access.findUnique({
     where: { userId_direction: { userId, direction } },
     select: { until: true },

@@ -320,7 +320,7 @@ export function FieldOfVision({ initialTier = 'easy', wordItems, onRound } = {})
                   data-course-next=""
                   className="primary-btn min-h-[42px] px-5 py-2 text-sm"
                 >
-                  Дальше →
+                  {embedded ? 'Следующее слово' : 'Дальше →'}
                 </button>
               </div>
             )}

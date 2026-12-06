@@ -4,6 +4,7 @@ import { getAuthSession } from "@/lib/auth";
 import { getCabinetData } from "@/lib/cabinet";
 import { SubscribeButton } from "@/components/drawing/SubscribeButton.jsx";
 import {
+  ACCESS_DIRECTIONS,
   ALL_DIRECTION_SLUGS,
   BUNDLE_PRICE,
   BUNDLE_SLUG,
@@ -13,13 +14,14 @@ import {
   DIRECTIONS,
   directionAccessLabel,
   directionPrice,
+  getAccessUntil,
   isBundleSlug,
   isDirectionSlug,
-  type DirectionSlug,
+  type AccessDirectionSlug,
 } from "@/lib/subscription";
 
 const COURSE_VISUALS: Record<
-  DirectionSlug,
+  AccessDirectionSlug,
   { kicker: string; description: string; gradient: string; glow: string; unit: string }
 > = {
   risovanie: {
@@ -43,6 +45,13 @@ const COURSE_VISUALS: Record<
     glow: "bg-brand-purple/30",
     unit: "миссий",
   },
+  "speed-reading": {
+    kicker: "Агентство юных сыщиков",
+    description: "Пять дел про синий зонт, чтение с пониманием и семейный дневник.",
+    gradient: "from-[#17695D] via-[#26816C] to-[#28587A]",
+    glow: "bg-brand-cyan/30",
+    unit: "дел",
+  },
 };
 
 function rub(n: number) {
@@ -62,7 +71,7 @@ function openedDirectionsLabel(count: number) {
   return `${count} направлений открыто`;
 }
 
-function CourseIcon({ slug }: { slug: DirectionSlug }) {
+function CourseIcon({ slug }: { slug: AccessDirectionSlug }) {
   if (slug === "risovanie") {
     return (
       <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -93,8 +102,8 @@ export default async function CabinetOverview() {
   const session = await getAuthSession();
   if (!session?.user?.id) redirect("/login?callbackUrl=/cabinet");
 
-  const { children, payments, achievementsCount, accessMap, courseProgress, totalCompletedLessons } =
-    await getCabinetData(session.user.id);
+  const [{ children, payments, achievementsCount, accessMap, courseProgress, totalCompletedLessons }, readingUntil] =
+    await Promise.all([getCabinetData(session.user.id), getAccessUntil(session.user.id, "speed-reading")]);
   const now = new Date();
   const directionAccess = ALL_DIRECTION_SLUGS.map((slug) => {
     const until = accessMap[slug];
@@ -107,7 +116,12 @@ export default async function CabinetOverview() {
       lastAt: courseProgress[slug]?.lastActivityAt ?? null,
     };
   });
-  const activeDirections = directionAccess.filter((direction) => direction.active);
+  const activeDirections = [
+    ...directionAccess.filter((direction) => direction.active),
+    ...(readingUntil && readingUntil > now ? [{
+      slug: "speed-reading" as const, meta: ACCESS_DIRECTIONS["speed-reading"], until: readingUntil, done: 0, lastAt: null,
+    }] : []),
+  ];
   const lockedDirections = directionAccess.filter((direction) => !direction.active);
   const greetingName = session.user.name?.trim().split(/\s+/)[0];
   const savings = bundleSavings();

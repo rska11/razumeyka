@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isAuthDisabled } from "@/lib/settings";
 import { getAuthSession } from "@/lib/auth";
-import { DIRECTIONS, getAccessMap, type DirectionSlug } from "@/lib/subscription";
+import { ACCESS_DIRECTIONS, isAccessDirectionSlug, type AccessDirectionSlug } from "@/lib/subscription";
 import { directionsData } from "@/data/directions.js";
 import { landingsData } from "@/data/landings.js";
 import { toggleAuth, unlockAllForMe, lockAllForMe, grantAccessToUser, revokeAccessFromUser } from "./actions";
@@ -31,16 +31,8 @@ const STATUS: Record<string, string> = {
 
 export default async function AdminPage() {
   const session = await getAuthSession();
-  const myAccess = session?.user?.id ? await getAccessMap(session.user.id) : null;
   const now = Date.now();
-  const myUnlocked = myAccess
-    ? (Object.keys(DIRECTIONS) as DirectionSlug[]).map((slug) => ({
-        title: DIRECTIONS[slug].title,
-        active: Boolean(myAccess[slug] && myAccess[slug]!.getTime() > now),
-      }))
-    : [];
-  const allMineUnlocked = myUnlocked.length > 0 && myUnlocked.every((d) => d.active);
-  const anyMineUnlocked = myUnlocked.some((d) => d.active);
+  const directionSlugs = Object.keys(ACCESS_DIRECTIONS) as AccessDirectionSlug[];
 
   const [authDisabled, users, payments, accesses, waitlist] = await Promise.all([
     isAuthDisabled(),
@@ -60,17 +52,24 @@ export default async function AdminPage() {
   ]);
 
   // Карта доступов по пользователям: userId → { direction → until }
-  const accessByUser = new Map<string, Partial<Record<DirectionSlug, Date>>>();
+  const accessByUser = new Map<string, Partial<Record<AccessDirectionSlug, Date>>>();
   for (const a of accesses) {
-    const dir = a.direction as DirectionSlug;
-    if (!DIRECTIONS[dir]) continue;
+    const dir = a.direction;
+    if (!isAccessDirectionSlug(dir)) continue;
     const cur = accessByUser.get(a.userId) ?? {};
     cur[dir] = a.until;
     accessByUser.set(a.userId, cur);
   }
   const activeAccesses = accesses
-    .filter((a) => a.until.getTime() > now && DIRECTIONS[a.direction as DirectionSlug])
+    .filter((a) => a.until.getTime() > now && isAccessDirectionSlug(a.direction))
     .sort((a, b) => a.until.getTime() - b.until.getTime());
+  const myAccess = session?.user?.id ? accessByUser.get(session.user.id) : undefined;
+  const myUnlocked = directionSlugs.map((slug) => ({
+    title: ACCESS_DIRECTIONS[slug].title,
+    active: (myAccess?.[slug]?.getTime() ?? 0) > now,
+  }));
+  const allMineUnlocked = myUnlocked.every((d) => d.active);
+  const anyMineUnlocked = myUnlocked.some((d) => d.active);
 
   // Лист ожидания, сгруппированный по направлениям (по убыванию числа ожидающих).
   const waitlistByDirection = new Map<string, typeof waitlist>();
@@ -86,7 +85,6 @@ export default async function AdminPage() {
   const childrenCount = users.reduce((s, u) => s + u.children.length, 0);
   const enrollCount = users.reduce((s, u) => s + u.children.reduce((a, c) => a + c.enrollments.length, 0), 0);
   const paidTotal = payments.filter((p) => p.status === "paid").reduce((s, p) => s + p.amount, 0);
-  const directionSlugs = Object.keys(DIRECTIONS) as DirectionSlug[];
 
   const stats = [
     { label: "Родителей", value: String(users.length), accent: "text-brand-blue" },
@@ -191,7 +189,7 @@ export default async function AdminPage() {
             <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-ink/6 bg-white px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-ink">{a.user?.email ?? "—"}</p>
-                <p className="text-xs font-bold text-ink/52">{DIRECTIONS[a.direction as DirectionSlug]?.title ?? a.direction}</p>
+                <p className="text-xs font-bold text-ink/52">{ACCESS_DIRECTIONS[a.direction as AccessDirectionSlug]?.title ?? a.direction}</p>
               </div>
               <span className="rounded-full bg-brand-green/12 px-2.5 py-1 text-[11px] font-extrabold text-brand-green">до {fmtDate(a.until)}</span>
             </div>
@@ -267,7 +265,7 @@ export default async function AdminPage() {
                     .filter((cp) => cp.completedCount > 0)
                     .map((cp) => (
                       <span key={cp.id} className="rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-[11px] font-extrabold text-brand-blue">
-                        {DIRECTIONS[cp.direction as DirectionSlug]?.title ?? cp.direction}: {cp.completedCount}
+                        {ACCESS_DIRECTIONS[cp.direction as AccessDirectionSlug]?.title ?? cp.direction}: {cp.completedCount}
                       </span>
                     ))}
                 </div>
@@ -281,7 +279,7 @@ export default async function AdminPage() {
                   return (
                     <div key={slug} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-ink/[0.02] px-3 py-2">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-extrabold text-ink/72">{DIRECTIONS[slug].title}</p>
+                        <p className="truncate text-xs font-extrabold text-ink/72">{ACCESS_DIRECTIONS[slug].title}</p>
                         <p className="text-[11px] font-bold text-ink/46">{active ? `открыт до ${fmtDate(until!)}` : "нет доступа"}</p>
                       </div>
                       <div className="flex items-center gap-1.5">

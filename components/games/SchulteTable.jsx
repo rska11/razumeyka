@@ -11,7 +11,7 @@ function shuffled(total) {
   return arr;
 }
 
-export function SchulteTable({ size = 5, onRound, finished = false } = {}) {
+export function SchulteTable({ size = 5, onRound, finished = false, explainMistakes = false } = {}) {
   const total = size * size;
   const embedded = Boolean(onRound);
   const [grid, setGrid] = useState(() => Array.from({ length: total }, (_, i) => i + 1));
@@ -61,9 +61,10 @@ export function SchulteTable({ size = 5, onRound, finished = false } = {}) {
     if (n !== next) {
       setWrong(n);
       clearTimeout(wrongTimer.current);
-      wrongTimer.current = setTimeout(() => setWrong(null), 280);
+      if (!explainMistakes) wrongTimer.current = setTimeout(() => setWrong(null), 280);
       return;
     }
+    if (explainMistakes) setWrong(null);
     if (n === total) {
       cancelAnimationFrame(raf.current);
       const t = (performance.now() - startAt.current) / 1000;
@@ -98,6 +99,7 @@ export function SchulteTable({ size = 5, onRound, finished = false } = {}) {
         )}
       </div>
 
+      {explainMistakes && wrong !== null && <p className="srp-lab-feedback" data-tone="error" role="status">Ты выбрал {wrong}. Числа ищут по порядку. Сейчас нужно число {next}.</p>}
       <div className="relative mt-5">
         <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
           {grid.map((n) => (

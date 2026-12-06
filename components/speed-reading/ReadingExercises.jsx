@@ -1,43 +1,69 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FieldOfVision } from '@/components/games/FieldOfVision.jsx';
 import { SchulteTable } from '@/components/games/SchulteTable.jsx';
 import { WordPyramid } from '@/components/games/WordPyramid.jsx';
 import { countReadingWords, readingSeconds } from '@/data/speed-reading-metrics.js';
-import { AudioButton, Button, Options } from './ReadingControls.jsx';
+import { AudioButton, Button, ContinueExercise, Options, ReadingTimer, ReadingTimerActions } from './ReadingControls.jsx';
 
-export function CourseGame({ game, grade, wordItems, onComplete }) {
+export function CourseGame({ game, grade, wordItems, record, nextStory, nextStep, onFinish, onWithoutResult, onContinue }) {
   const [results, setResults] = useState([]);
-  const target = game === 'schulte' ? 2 : grade === 3 ? 5 : 3;
+  const isSchulte = game === 'schulte';
+  const target = isSchulte ? 2 : grade === 3 ? 5 : 3;
   const done = results.length >= target;
-  const seconds = results.map((result) => result.seconds);
-  const gain = game === 'schulte' && done ? Number((seconds[0] - seconds[1]).toFixed(1)) : 0;
+  const seconds = record?.roundSeconds ?? results.map((result) => result.seconds);
+  const gain = isSchulte && seconds.length === 2 ? Number((seconds[0] - seconds[1]).toFixed(1)) : 0;
+  const continueRef = useRef(null);
+
+  useEffect(() => {
+    if (!done || record) return;
+    continueRef.current?.focus({ preventScroll: true });
+    continueRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [done, record]);
 
   function onRound(correct, seconds) {
     setResults((current) => current.length < target ? [...current, { correct, seconds }] : current);
   }
 
+  if (isSchulte && (done || record)) {
+    return (
+      <section className="srp-warmup-result" aria-labelledby="srp-warmup-complete">
+        <h3 id="srp-warmup-complete">Разминка пройдена</h3>
+        {seconds.length === 2 && <p>{gain > 0
+          ? `Во втором раунде ты справился на ${gain.toLocaleString('ru-RU')} с быстрее!`
+          : `Первый раунд — ${seconds[0].toLocaleString('ru-RU')} с, второй — ${seconds[1].toLocaleString('ru-RU')} с.`}</p>}
+        <p>Дальше читаем рассказ «{nextStory}».</p>
+        <ContinueExercise label="Перейти к рассказу" buttonRef={continueRef}
+          onContinue={record ? onContinue : () => onFinish({ status: 'game', correct: target, total: target, roundSeconds: seconds, improved: gain > 0 })}
+          onWithoutResult={record ? undefined : onWithoutResult}
+        />
+      </section>
+    );
+  }
+
   return (
     <>
+      {done && <section className="srp-warmup-result" aria-labelledby="srp-game-complete">
+        <h3 id="srp-game-complete">Все раунды пройдены</h3>
+        {nextStep && <p>Следующий шаг урока — «{nextStep.title}».</p>}
+        <ContinueExercise label={nextStep?.type === 'fluency' ? 'К чтению вслух' : 'К следующему заданию'} buttonRef={continueRef}
+          onWithoutResult={onWithoutResult} onContinue={() => onFinish({
+            status: 'game', correct: results.filter(({ correct }) => correct).length, total: target,
+          })}
+        />
+      </section>}
       <div className="srp-embedded-game" data-done={done}>
-        {game === 'schulte' && <SchulteTable size={grade === 1 ? 3 : 4} finished={done} onRound={onRound} />}
+        {isSchulte && <SchulteTable size={grade === 1 ? 3 : 4} onRound={onRound} />}
         {game === 'flash' && <FieldOfVision initialTier={['easy', 'medium', 'hard'][grade - 1]} wordItems={wordItems} onRound={onRound} />}
         {game === 'pyramid' && <WordPyramid onRound={onRound} />}
       </div>
-      <p className="srp-task-prompt" role="status">Раунды {results.length} из {target}</p>
-      {game === 'schulte' && done && <p className="srp-record" role="status">
-        {gain > 0 ? `Во втором раунде ты справился на ${gain.toLocaleString('ru-RU')} с быстрее!` : `Первый раунд — ${seconds[0].toLocaleString('ru-RU')} с, второй — ${seconds[1].toLocaleString('ru-RU')} с.`}
-      </p>}
-      {done && <div className="srp-actions"><Button onClick={() => onComplete({
-        status: 'game', correct: results.filter(({ correct }) => correct).length, total: target,
-        ...(game === 'schulte' && { roundSeconds: seconds, improved: gain > 0 }),
-      })}>Сохранить тренировку</Button></div>}
+      {!done && <p className="srp-task-prompt" role="status">Пройдено раундов {results.length} из {target}.</p>}
     </>
   );
 }
 
-export function MovingMask({ step, pace, narrator, onComplete }) {
+export function MovingMask({ step, pace, narrator, onFinish, onWithoutResult }) {
   const { lines } = step;
   const [lineIndex, setLineIndex] = useState(-1);
   const [automatic, setAutomatic] = useState(false);
@@ -88,20 +114,20 @@ export function MovingMask({ step, pace, narrator, onComplete }) {
       {finished && <>
         <p className="srp-question" role="status">{step.question}</p>
         {!checked && <Options options={step.options} selected={picked} onPick={setPicked} />}
-        {checked && <p className="srp-lab-feedback" role="status">{picked === step.correct ? 'Верно. ' : ''}{step.explanation}</p>}
-        <div className="srp-actions">
-          {checked ? <>
-            <Button onClick={() => onComplete({ status: 'mask', usedMask: automatic && !switched, firstTry: picked === step.correct, sawExplanation: picked !== step.correct })}>Сохранить тренировку</Button>
+        {checked && <p className="srp-lab-feedback" data-tone={picked === step.correct ? undefined : 'error'} role="status">
+          <strong>{picked === step.correct ? 'Верно.' : 'Ответ неверный.'}</strong> {step.explanation}
+        </p>}
+        {checked
+          ? <ContinueExercise onWithoutResult={onWithoutResult} onContinue={() => onFinish({ status: 'mask', usedMask: automatic && !switched, firstTry: picked === step.correct, sawExplanation: picked !== step.correct })}>
             <AudioButton narrator={narrator} clip={`${step.id}-explanation`} label="Послушать разбор" />
-          </>
-            : <Button disabled={!picked} onClick={() => setChecked(true)}>Проверить ответ</Button>}
-        </div>
+          </ContinueExercise>
+          : <div className="srp-actions"><Button disabled={!picked} onClick={() => setChecked(true)}>Проверить ответ</Button></div>}
       </>}
     </>
   );
 }
 
-export function HiddenEndings({ parts, onComplete }) {
+export function HiddenEndings({ parts, onFinish, onWithoutResult }) {
   const [started, setStarted] = useState(null);
   const [seconds, setSeconds] = useState(null);
 
@@ -115,16 +141,19 @@ export function HiddenEndings({ parts, onComplete }) {
         </span> : part)}
       </p>}
       {seconds !== null && <p className="srp-task-prompt" role="status">Время чтения — {seconds.toLocaleString('ru-RU')} с. Сверь выделенные окончания с тем, что ты прочитал.</p>}
-      <div className="srp-actions">
-        {seconds !== null ? <Button onClick={() => onComplete({ status: 'endings', seconds })}>Сохранить тренировку</Button>
-          : started === null ? <Button onClick={() => setStarted(performance.now())}>Начать чтение</Button>
-            : <Button onClick={() => setSeconds(readingSeconds(started))}>Я дочитал · открыть окончания</Button>}
-      </div>
+      <ReadingTimer started={seconds === null ? started : null} seconds={seconds}>
+        {seconds !== null
+          ? <ContinueExercise onWithoutResult={onWithoutResult} onContinue={() => onFinish({ status: 'endings', seconds })} />
+          : <ReadingTimerActions running={started !== null} onStart={() => setStarted(performance.now())}
+            onFinish={() => setSeconds(readingSeconds(started))} onCancel={() => setStarted(null)}
+            finishLabel="Я дочитал · открыть окончания"
+          />}
+      </ReadingTimer>
     </>
   );
 }
 
-export function EventOrder({ step, onComplete }) {
+export function EventOrder({ step, onFinish, onWithoutResult }) {
   const [order, setOrder] = useState([]);
   const [checked, setChecked] = useState(false);
   const correct = step.correct.every((id, index) => order[index] === id);
@@ -147,17 +176,16 @@ export function EventOrder({ step, onComplete }) {
           {remaining.map((event) => <Button key={event.id} secondary disabled={order.length >= step.correct.length} onClick={() => setOrder([...order, event.id])}>{event.text}</Button>)}
         </div>
       )}
-      {checked && <p className="srp-task-prompt" role="status">
-        {correct ? 'Ты правильно восстановил ход событий.' : 'Вот в каком порядке шли события. Прочитай их сверху вниз.'} {step.excludedNote}
+      {checked && <p className="srp-lab-feedback" data-tone={correct ? undefined : 'error'} role="status">
+        <strong>{correct ? 'Порядок верный.' : 'В порядке была ошибка.'}</strong>{' '}
+        {correct ? step.excludedNote : 'Прочитай правильный порядок сверху вниз. ' + step.excludedNote}
       </p>}
-      <div className="srp-actions">
-        {checked
-          ? <Button onClick={() => onComplete({ status: correct ? 'correct' : 'reviewed', firstTry: correct, sawExplanation: !correct })}>Сохранить ответ</Button>
-          : <>
+      {checked
+          ? <ContinueExercise onWithoutResult={onWithoutResult} onContinue={() => onFinish({ status: correct ? 'correct' : 'reviewed', firstTry: correct, sawExplanation: !correct })} />
+          : <div className="srp-actions">
             <Button disabled={order.length !== step.correct.length} onClick={() => setChecked(true)}>Проверить порядок</Button>
             <Button secondary disabled={!order.length} onClick={() => setOrder(order.slice(0, -1))}>Отменить последний выбор</Button>
-          </>}
-      </div>
+          </div>}
     </>
   );
 }

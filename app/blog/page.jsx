@@ -59,6 +59,7 @@ const postMeta = {
   'kak-nauchit-rebenka-chitat': { category: 'Чтение', gradient: 'from-[#F59E0B] via-[#F97316] to-[#EC4899]' },
   'chto-takoe-mentalnaya-arifmetika': { category: 'Ментальная арифметика', gradient: 'from-[#079A78] via-[#16A6A1] to-[#3B82F6]' },
   'razvitie-rebenka-s-chego-nachat': { category: 'Развитие', gradient: 'from-[#F97316] via-[#EC4899] to-[#8B5CF6]' },
+  'zadaniya-dlya-podgotovki-k-shkole-raspechatat': { category: 'Подготовка к школе', gradient: 'from-[#246BFD] via-[#7257E8] to-[#F05A87]' },
 };
 
 function metaFor(post) {

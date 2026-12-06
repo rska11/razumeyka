@@ -87,7 +87,7 @@ function Story({ story, cover, narrator, storyRef, anchor, evidence, onPickSente
     <section className="srp-reader" aria-labelledby="srp-story-title" tabIndex={-1} ref={storyRef}>
       {cover && (
         <div className="srp-cover" data-cover={cover}>
-          <Image src={`/images/speed-reading-pilot/${cover}.webp`} alt={story.alt ?? ''} fill sizes="(max-width: 760px) 100vw, 640px" />
+          <Image src={`/images/speed-reading-pilot/${cover}.webp`} alt={story.alt ?? ''} fill style={{ pointerEvents: 'none' }} sizes="(max-width: 760px) 100vw, 640px" />
         </div>
       )}
       <div className="srp-paper">
@@ -442,7 +442,7 @@ function ReadingCheckpoint({ step, record, grade, opened, narrator, onOpen, onCo
         {started === null && !record && !alreadyOpened && <AudioButton narrator={narrator} clip={`${step.id}-instruction`} label="Послушать задание" compact />}
       </div>
       {!record && seconds === null && <div className="srp-cover srp-check-cover" data-cover={story.cover}>
-        <Image alt={story.alt ?? ''} src={`/images/speed-reading-pilot/${story.cover}.webp`} fill sizes="(max-width: 760px) 100vw, 750px" loading="eager" />
+        <Image alt={story.alt ?? ''} src={`/images/speed-reading-pilot/${story.cover}.webp`} fill style={{ pointerEvents: 'none' }} sizes="(max-width: 760px) 100vw, 750px" loading="eager" />
       </div>}
       {record ? (
         <>
@@ -463,7 +463,7 @@ function ReadingCheckpoint({ step, record, grade, opened, narrator, onOpen, onCo
               </li>;
             })}</ol>
             {story.cover && <div className="srp-cover srp-review-cover">
-              <Image alt={story.alt ?? ''} src={`/images/speed-reading-pilot/${story.cover}.webp`} fill sizes="(max-width: 760px) 100vw, 750px" />
+              <Image alt={story.alt ?? ''} src={`/images/speed-reading-pilot/${story.cover}.webp`} fill style={{ pointerEvents: 'none' }} sizes="(max-width: 760px) 100vw, 750px" />
             </div>}
             <div className="srp-fluency-text srp-check-text">
               <h3>{story.title}</h3>
@@ -992,7 +992,7 @@ function CourseProgram({ awards, lessons }) {
               <div className="srp-week-intro" data-cover={week.cover}>
                 {week.cover && (
                   <div className="srp-week-cover">
-                    <Image src={`/images/speed-reading-pilot/${week.cover}.webp`} alt="" fill sizes="(max-width: 760px) 100vw, 1100px" />
+                    <Image src={`/images/speed-reading-pilot/${week.cover}.webp`} alt="" fill style={{ pointerEvents: 'none' }} sizes="(max-width: 760px) 100vw, 1100px" />
                   </div>
                 )}
                 <div className="srp-week-copy">
@@ -1030,6 +1030,7 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
   const requestedLesson = typeof entry?.lesson === 'string' && /^[1-5]$/.test(entry.lesson)
     && Number(entry.lesson) <= pilot.lessons.length + continuation.length ? Number(entry.lesson) - 1 : null;
   const requestedGrade = ['1', '2', '3'].includes(entry?.grade) ? Number(entry.grade) : undefined;
+  const directLesson = requestedLesson !== null;
   const startGrade = requestedGrade ?? (requestedLesson === null ? undefined : defaultReadingGrade);
   const [progress, setProgress] = useState({ grade: startGrade });
   const progressRef = useRef({});
@@ -1260,8 +1261,8 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
   return (
     <main className="srp">
       <div className="srp-wrap">
-        <section className="srp-hero" aria-labelledby="srp-course-title">
-          <Image className="srp-hero-image" src="/images/speed-reading-pilot/agency.webp" alt="" fill sizes="(max-width: 760px) 100vw, 1160px" priority />
+        {!directLesson && <section className="srp-hero" aria-labelledby="srp-course-title">
+          <Image className="srp-hero-image" src="/images/speed-reading-pilot/agency.webp" alt="" fill style={{ pointerEvents: 'none' }} sizes="(max-width: 760px) 100vw, 1160px" priority />
           <div className="srp-hero-copy">
             <p className="srp-kicker">Агентство юных сыщиков · {pilot.audience}</p>
             <h1 id="srp-course-title">{pilot.title}</h1>
@@ -1271,19 +1272,20 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
               <a className="srp-hero-link" href="#programma">Программа курса</a>
             </div>
           </div>
-        </section>
+        </section>}
         <div id="uroki" className="srp-section-title">
-          <h2>{continuation.length ? 'Первая неделя' : 'Бесплатные уроки'}</h2>
+          {directLesson && view !== 'report' ? <h1>{lesson.title}</h1> : <h2>{continuation.length ? 'Первая неделя' : 'Бесплатные уроки'}</h2>}
+          {directLesson && <a className="srp-top-link" href={preview ? '/speed-reading-pilot/review#uroki' : '/speed-reading-pilot#uroki'}>Все уроки</a>}
           {grade && view === 'report' && <button type="button" className="srp-top-link" onClick={() => openLesson(lessonIndex, false, true)}>Вернуться к уроку «{lesson.title}»</button>}
           {grade && view !== 'report' && <button type="button" className="srp-top-link" onClick={openReport}>Дневник и итог для родителей</button>}
         </div>
-        {grade && view !== 'reward' && <div className="srp-lesson-plan">
+        {!directLesson && grade && view !== 'reward' && <div className="srp-lesson-plan">
           <div><strong>{lesson.title}</strong><p>{plan.goal} {plan.pause}</p></div>
           <Button secondary onClick={() => openLesson(lessonIndex, false, true)}>
             {stepIndex ? `Продолжить · ${step.title}` : 'К первому заданию'}
           </Button>
         </div>}
-        {grade && (
+        {!directLesson && grade && (
           <nav className="srp-lessons" aria-label="Уроки курса">
             {lessons.map((item, index) => {
               const award = profile.awards[item.id];
@@ -1401,7 +1403,7 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
           <p>Уроки 4–5 открываются с действующим доступом к курсу скорочтения.</p>
           {!signedIn && <Link className="srp-secondary" href="/login?callbackUrl=%2Fspeed-reading-pilot%23uroki">Войти в аккаунт</Link>}
         </div>}
-        <CourseProgram awards={profile.awards} lessons={lessons} />
+        {!directLesson && <CourseProgram awards={profile.awards} lessons={lessons} />}
       </div>
     </main>
   );

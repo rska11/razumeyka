@@ -32,7 +32,7 @@
 .srp-hero h1 + p { max-width: 570px; margin: 13px 0 0; color: #f4f3e9; font-size: clamp(1rem, 1.7vw, 1.12rem); line-height: 1.5; }
 .srp-hero-link { padding: 10px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
 .srp-program, .srp-section-title { scroll-margin-top: 8rem; margin-top: 26px; }
-.srp-program h2, .srp-section-title h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 900; letter-spacing: -.035em; }
+.srp-program h2, .srp-section-title h1, .srp-section-title h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 900; letter-spacing: -.035em; }
 .srp-program { margin-top: 45px; }
 .srp-program-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; margin-bottom: 17px; }
 .srp-program-heading h2, .srp-week-copy h3, .srp-program-lesson h4 {

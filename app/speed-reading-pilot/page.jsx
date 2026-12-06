@@ -15,9 +15,10 @@ export default async function SpeedReadingPilotPage({ searchParams }) {
   const [{ canContinue, signedIn }, { lesson, grade }] = await Promise.all([getReadingAccess(), searchParams]);
   const continuation = canContinue
     ? (await import('@/data/speed-reading-week-one.js')).weekOneReview : undefined;
+  const directLesson = typeof lesson === 'string' && (canContinue ? /^[1-5]$/ : /^[1-3]$/).test(lesson);
   return (
     <>
-      <Header focused primaryHref="#uroki" primaryLabel="К урокам" />
+      {!directLesson && <Header focused primaryHref="#uroki" primaryLabel="К урокам" />}
       <SpeedReadingPilot continuation={continuation} signedIn={signedIn} entry={{ lesson, grade }} />
       <Footer />
     </>

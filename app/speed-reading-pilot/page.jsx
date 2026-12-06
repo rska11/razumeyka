@@ -11,14 +11,14 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function SpeedReadingPilotPage() {
-  const { canContinue, signedIn } = await getReadingAccess();
+export default async function SpeedReadingPilotPage({ searchParams }) {
+  const [{ canContinue, signedIn }, { lesson, grade }] = await Promise.all([getReadingAccess(), searchParams]);
   const continuation = canContinue
     ? (await import('@/data/speed-reading-week-one.js')).weekOneReview : undefined;
   return (
     <>
       <Header focused primaryHref="#uroki" primaryLabel="К урокам" />
-      <SpeedReadingPilot continuation={continuation} signedIn={signedIn} />
+      <SpeedReadingPilot continuation={continuation} signedIn={signedIn} entry={{ lesson, grade }} />
       <Footer />
     </>
   );

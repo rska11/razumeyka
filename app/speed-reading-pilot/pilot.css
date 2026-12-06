@@ -443,7 +443,8 @@
   background: #fffdf6;
 }
 .srp-grade legend { padding-inline: 5px; font-weight: 850; }
-.srp-grade > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.srp-grade > form { display: flex; flex-wrap: wrap; gap: 6px; }
+#reading-task { scroll-margin-top: 8rem; }
 .srp-grade button {
   padding: 7px 14px;
   min-height: 42px;
@@ -635,7 +636,7 @@
   .srp-hero h1 { font-size: clamp(2.8rem, 11vw, 4.5rem); }
   .srp-hero-link { padding: 7px 0; }
   .srp-hero .srp-actions { column-gap: 13px; }
-  .srp-grade > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .srp-grade > form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .srp-grade button { padding-inline: 4px; font-size: .88rem; }
   .srp-lessons button:has(.srp-stars) { flex-wrap: wrap; }
   .srp-lessons .srp-stars { margin-left: 0; }

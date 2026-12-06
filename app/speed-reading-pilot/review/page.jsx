@@ -7,12 +7,13 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function ReadingReviewPage() {
+export default async function ReadingReviewPage({ searchParams }) {
   if (!isReadingReviewEnabled()) notFound();
 
   const [{ weekOneReview }, { SpeedReadingPilot }] = await Promise.all([
     import('@/data/speed-reading-week-one.js'),
     import('@/components/speed-reading/SpeedReadingPilot.jsx'),
   ]);
-  return <SpeedReadingPilot continuation={weekOneReview} preview />;
+  const { lesson, grade } = await searchParams;
+  return <SpeedReadingPilot continuation={weekOneReview} preview entry={{ lesson, grade }} />;
 }

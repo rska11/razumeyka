@@ -887,7 +887,7 @@ function ProgramStageLabel({ stage }) {
   );
 }
 
-function ProgramLesson({ entry, number, award, openLesson }) {
+function ProgramLesson({ entry, number, award }) {
   const available = entry.lessonIndex !== undefined;
   const headingId = `srp-program-lesson-${number}`;
 
@@ -931,7 +931,7 @@ function ProgramLesson({ entry, number, award, openLesson }) {
             <span>Улика: {entry.clue}</span>
           </div>}
           {available && (
-            <a className="srp-program-open" href={`?lesson=${entry.lessonIndex + 1}#uroki`} aria-label={`Открыть урок «${entry.title}»`} onClick={(event) => openLesson(event, entry.lessonIndex)}>
+            <a className="srp-program-open" href={`?lesson=${entry.lessonIndex + 1}#reading-task`} aria-label={`Открыть урок «${entry.title}»`}>
               Открыть урок <Icon name="arrow" className="h-4 w-4" />
             </a>
           )}
@@ -941,7 +941,7 @@ function ProgramLesson({ entry, number, award, openLesson }) {
   );
 }
 
-function CourseProgram({ openLesson, awards, lessons }) {
+function CourseProgram({ awards, lessons }) {
   const programWeeks = speedReadingProgram.map((week, index) => ({
     ...week,
     lessons: index === 0 && lessons.length > pilot.lessons.length ? lessons.map(availableProgramEntry) : [
@@ -1004,7 +1004,7 @@ function CourseProgram({ openLesson, awards, lessons }) {
               </div>
               <ol className="srp-week-lessons" start={firstLesson}>
                 {week.lessons.map((entry, offset) => (
-                  <ProgramLesson key={entry.id} entry={entry} number={firstLesson + offset} award={awards[entry.id]} openLesson={openLesson} />
+                  <ProgramLesson key={entry.id} entry={entry} number={firstLesson + offset} award={awards[entry.id]} />
                 ))}
               </ol>
             </section>
@@ -1016,6 +1016,7 @@ function CourseProgram({ openLesson, awards, lessons }) {
 }
 
 const emptyContinuation = [];
+const defaultReadingGrade = 2;
 
 function clearReadingEntry() {
   const url = new URL(window.location.href);
@@ -1029,15 +1030,15 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
   const requestedLesson = typeof entry?.lesson === 'string' && /^[1-5]$/.test(entry.lesson)
     && Number(entry.lesson) <= pilot.lessons.length + continuation.length ? Number(entry.lesson) - 1 : null;
   const requestedGrade = ['1', '2', '3'].includes(entry?.grade) ? Number(entry.grade) : undefined;
-  const [progress, setProgress] = useState({ grade: requestedGrade });
+  const startGrade = requestedGrade ?? (requestedLesson === null ? undefined : defaultReadingGrade);
+  const [progress, setProgress] = useState({ grade: startGrade });
   const progressRef = useRef({});
   const [lessonIndex, setLessonIndex] = useState(requestedLesson ?? 0);
   const [stepIndex, setStepIndex] = useState(0);
-  const [view, setView] = useState(requestedLesson !== null && !requestedGrade ? 'choose-grade' : 'lesson');
+  const [view, setView] = useState('lesson');
   const [anchor, setAnchor] = useState('');
   const [evidence, setEvidence] = useState('');
   const [modelAvailable, setModelAvailable] = useState(false);
-  const gradePickerRef = useRef(null);
   const lessonArea = useRef(null);
   const storyRef = useRef(null);
   const taskRef = useRef(null);
@@ -1074,7 +1075,7 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
   useEffect(() => {
     const previous = savedProgress();
     const saved = preview ? restorePreviewProgress(previous, continuation) : previous;
-    const activeGrade = requestedGrade ?? saved.grade;
+    const activeGrade = requestedGrade ?? saved.grade ?? startGrade;
     progressRef.current = saved;
     setProgress(saved);
     if (!activeGrade) return;
@@ -1103,7 +1104,7 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
       setStepIndex(position.stepIndex);
       setView('lesson');
     }
-  }, [continuation, lessons, preview, requestedGrade, requestedLesson]);
+  }, [continuation, lessons, preview, requestedGrade, requestedLesson, startGrade]);
 
   useEffect(() => {
     if (step.type !== 'reason') return;
@@ -1174,7 +1175,7 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
     if (nextGrade === grade) return;
     resetTask();
     const nextProfile = readingProfile(progressRef.current, nextGrade);
-    const position = view === 'choose-grade'
+    const position = grade && view === 'lesson'
       ? { lessonIndex, stepIndex: resumeStep(lesson, nextProfile.steps) }
       : readingPosition(nextProfile, lessons);
     if (position) {
@@ -1189,10 +1190,7 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
       setStepIndex(0);
       setView('report');
     }
-    if (view === 'choose-grade' || !grade) {
-      clearReadingEntry();
-      focusTask(false, 'start');
-    }
+    focusTask(false, 'start');
   }
 
   function openLesson(index, repeat = false, focus = false) {
@@ -1214,21 +1212,6 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
       rememberPosition(grade, nextLesson, nextLesson.steps[nextIndex]);
     }
     if (focus) focusTask();
-  }
-
-  function openProgramLesson(event, index) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    openLesson(index);
-    if (grade) {
-      focusTask(false, 'start');
-      return;
-    }
-    setView('choose-grade');
-    requestAnimationFrame(() => {
-      gradePickerRef.current?.querySelector('button')?.focus({ preventScroll: true });
-      gradePickerRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
   }
 
   function next() {
@@ -1294,22 +1277,6 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
           {grade && view === 'report' && <button type="button" className="srp-top-link" onClick={() => openLesson(lessonIndex, false, true)}>Вернуться к уроку «{lesson.title}»</button>}
           {grade && view !== 'report' && <button type="button" className="srp-top-link" onClick={openReport}>Дневник и итог для родителей</button>}
         </div>
-        <fieldset className="srp-grade" ref={gradePickerRef} aria-describedby="srp-grade-help">
-          <legend>{grade ? 'Твой класс' : 'Выбери свой класс'}</legend>
-          <form action={preview ? '/speed-reading-pilot/review#reading-task' : '/speed-reading-pilot#reading-task'}>
-            {(view === 'choose-grade' || grade) && <input type="hidden" name="lesson" value={lessonIndex + 1} />}
-            {[1, 2, 3].map((value) => (
-              <button type="submit" name="grade" value={value} aria-pressed={grade === value} key={value} onClick={(event) => {
-                event.preventDefault();
-                chooseGrade(value);
-              }}>{value}-й класс</button>
-            ))}
-          </form>
-          <p id="srp-grade-help" role={view === 'choose-grade' ? 'status' : undefined}>
-            {grade ? 'Прогресс хранится отдельно для каждого класса.'
-              : `Чтобы открыть урок «${lesson.title}», выбери класс.`}
-          </p>
-        </fieldset>
         {grade && view !== 'reward' && <div className="srp-lesson-plan">
           <div><strong>{lesson.title}</strong><p>{plan.goal} {plan.pause}</p></div>
           <Button secondary onClick={() => openLesson(lessonIndex, false, true)}>
@@ -1332,6 +1299,22 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
           </nav>
         )}
         <div id="reading-task" ref={lessonArea}>
+          <fieldset className="srp-grade" aria-describedby="srp-grade-help">
+            <legend>{grade ? 'Твой класс' : 'Выбери свой класс'}</legend>
+            <form action={preview ? '/speed-reading-pilot/review#reading-task' : '/speed-reading-pilot#reading-task'}>
+              {grade && view === 'lesson' && <input type="hidden" name="lesson" value={lessonIndex + 1} />}
+              {[1, 2, 3].map((value) => (
+                <button type="submit" name="grade" value={value} aria-pressed={grade === value} key={value} onClick={(event) => {
+                  event.preventDefault();
+                  chooseGrade(value);
+                }}>{value}-й класс</button>
+              ))}
+            </form>
+            <p id="srp-grade-help">
+              {grade ? 'Здесь можно изменить класс. Прогресс для каждого класса сохраняется отдельно.'
+                : `Чтобы открыть урок «${lesson.title}», выбери класс.`}
+            </p>
+          </fieldset>
           {grade && view === 'report' && <Report profile={profile} grade={grade} openLesson={openLesson} streak={streak} lessons={lessons} />}
           {grade && view === 'reward' && lessonAward && <Reward
             lesson={lesson} award={lessonAward} checkpoint={checkpoint} record={checkpointRecord} streak={streak} lastLesson={lastLesson}
@@ -1418,7 +1401,7 @@ export function SpeedReadingPilot({ continuation = emptyContinuation, preview = 
           <p>Уроки 4–5 открываются с действующим доступом к курсу скорочтения.</p>
           {!signedIn && <Link className="srp-secondary" href="/login?callbackUrl=%2Fspeed-reading-pilot%23uroki">Войти в аккаунт</Link>}
         </div>}
-        <CourseProgram openLesson={openProgramLesson} awards={profile.awards} lessons={lessons} />
+        <CourseProgram awards={profile.awards} lessons={lessons} />
       </div>
     </main>
   );
